@@ -29,8 +29,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title,
     description,
-    openGraph: { title, description, images: profile.avatarUrl ? [profile.avatarUrl] : undefined },
-    twitter: { card: "summary", title, description },
+    // The image comes from ./opengraph-image.tsx (designed card with a QR code).
+    openGraph: { title, description, type: "profile" },
+    twitter: { card: "summary_large_image", title, description },
   };
 }
 

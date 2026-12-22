@@ -9,7 +9,8 @@ import { MessageCardSkeleton } from "@/components/inbox/message-card";
 import { UserAvatar } from "@/components/shared/user-avatar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { requireViewer } from "@/lib/auth/session";
-import { getSiteUrl } from "@/lib/env";
+import { profileUrl } from "@/lib/env";
+import { qrSvgDataUrl } from "@/lib/share/qr";
 import { getInboxStats, listInbox } from "@/lib/services/inbox";
 import { createClient } from "@/lib/supabase/server";
 
@@ -32,6 +33,8 @@ async function Dashboard() {
   ]);
   const { profile } = viewer;
   const name = profile.display_name || profile.username;
+  const link = profileUrl(profile.username);
+  const qr = await qrSvgDataUrl(link);
 
   return (
     <div className="space-y-6 animate-pop">
@@ -56,7 +59,7 @@ async function Dashboard() {
         </div>
       ) : null}
 
-      <ShareLinkCard url={`${getSiteUrl()}/u/${profile.username}`} username={profile.username} />
+      <ShareLinkCard url={link} username={profile.username} qr={qr} />
       <LiveStats total={stats.total} unread={stats.unread} answered={stats.answered} />
 
       <div className="grid grid-cols-2 gap-3">

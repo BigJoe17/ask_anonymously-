@@ -1,6 +1,8 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
+import type { ReactElement } from "react";
+import { displayUrl, qrSvgDataUrl } from "./qr";
 
 /**
  * Renders shareable question/answer cards as PNGs with next/og (Satori).
@@ -22,6 +24,15 @@ export type CardContent = {
   question: string;
   answer?: string | null;
   username: string;
+  /** Absolute URL of the profile; printed on the card and encoded in its QR code. */
+  link: string;
+};
+
+export type ProfileCardContent = {
+  username: string;
+  displayName: string;
+  bio?: string | null;
+  link: string;
 };
 
 // Brand gradient, approximating the oklch values in globals.css (Satori has no oklch).
@@ -63,20 +74,37 @@ function loadFonts() {
   );
 }
 
-export async function renderAnswerCard(content: CardContent, format: CardFormat, init?: ResponseInit) {
+async function render(element: ReactElement, format: CardFormat, init?: ResponseInit) {
   fontsPromise ??= loadFonts().catch((error) => {
     fontsPromise = null; // retry on the next render rather than caching a failure
     throw error;
   });
   const fonts = await fontsPromise;
-  const size = CARD_FORMATS[format];
-  const element = format === "story" ? <StoryCard {...content} /> : <OgCard {...content} />;
   return new ImageResponse(element, {
-    ...size,
+    ...CARD_FORMATS[format],
     fonts,
     headers: Object.fromEntries(new Headers(init?.headers).entries()),
     status: init?.status,
   });
+}
+
+/** A question (and optionally your answer) as a story or link-preview card. */
+export async function renderAnswerCard(content: CardContent, format: CardFormat, init?: ResponseInit) {
+  if (format === "og") return render(<OgCard {...content} />, format, init);
+  const qr = await qrSvgDataUrl(content.link);
+  return render(<StoryCard {...content} qr={qr} />, format, init);
+}
+
+/** "Send me anonymous messages" story poster built around a big QR code. */
+export async function renderInviteCard(content: ProfileCardContent, init?: ResponseInit) {
+  const qr = await qrSvgDataUrl(content.link, { margin: 0 });
+  return render(<InviteCard {...content} qr={qr} />, "story", init);
+}
+
+/** Link preview for a profile (what WhatsApp, iMessage, X, etc. show). */
+export async function renderProfileOgCard(content: ProfileCardContent, init?: ResponseInit) {
+  const qr = await qrSvgDataUrl(content.link, { margin: 0 });
+  return render(<ProfileOgCard {...content} qr={qr} />, "og", init);
 }
 
 const DISPLAY = "Display";
@@ -90,7 +118,7 @@ function Wordmark({ size, color = "#FFFFFF" }: { size: number; color?: string })
   );
 }
 
-function StoryCard({ question, answer, username }: CardContent) {
+function StoryCard({ question, answer, username, link, qr }: CardContent & { qr: string }) {
   const q = tidy(question);
   const a = answer ? tidy(answer) : null;
   const questionSize = fitFontSize(q, [[40, 64], [90, 54], [160, 46], [260, 40]], 34);
@@ -181,25 +209,203 @@ function StoryCard({ question, answer, username }: CardContent) {
         ) : null}
       </div>
 
-      <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
-        <div style={{ display: "flex", color: "rgba(255,255,255,0.85)", fontSize: 34, fontWeight: 600 }}>
-          ask me anything
+      <QrFooter qr={qr} link={link} username={username} />
+    </div>
+  );
+}
+
+/** White panel: QR code + "scan to ask me anything" + the link, for stories. */
+function QrFooter({ qr, link, username }: { qr: string; link: string; username: string }) {
+  const host = displayUrl(link).split("/")[0];
+  return (
+    <div
+      style={{
+        display: "flex",
+        alignItems: "center",
+        gap: 32,
+        borderRadius: 40,
+        backgroundColor: "#FFFFFF",
+        padding: "24px 44px 24px 24px",
+        boxShadow: "0 24px 48px -12px rgba(30, 20, 51, 0.35)",
+      }}
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element -- Satori renders <img>, not next/image */}
+      <img src={qr} width={168} height={168} alt="" style={{ borderRadius: 16 }} />
+      <div style={{ display: "flex", flexDirection: "column", maxWidth: 600 }}>
+        <div style={{ display: "flex", color: MUTED, fontSize: 30, fontWeight: 600 }}>scan to ask me anything 👀</div>
+        <div
+          style={{
+            display: "flex",
+            marginTop: 4,
+            color: INK,
+            fontFamily: DISPLAY,
+            fontSize: fitFontSize(username, [[14, 52], [20, 44]], 36),
+            fontWeight: 800,
+          }}
+        >
+          @{username}
+        </div>
+        <div style={{ display: "flex", marginTop: 2, color: MUTED, fontSize: 22, fontWeight: 500 }}>{host}</div>
+      </div>
+    </div>
+  );
+}
+
+function InviteCard({ displayName, username, link, qr }: ProfileCardContent & { qr: string }) {
+  const nameSize = fitFontSize(displayName, [[12, 76], [20, 64], [30, 52]], 44);
+  return (
+    <div
+      style={{
+        width: "100%",
+        height: "100%",
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        justifyContent: "space-between",
+        backgroundImage: GRADIENT,
+        padding: "130px 80px 120px",
+        fontFamily: BODY,
+      }}
+    >
+      <Wordmark size={56} />
+
+      <div
+        style={{
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          width: "100%",
+          borderRadius: 64,
+          backgroundColor: "#FFFFFF",
+          padding: "72px 64px 64px",
+          boxShadow: "0 30px 60px -10px rgba(30, 20, 51, 0.35)",
+        }}
+      >
+        <div style={{ display: "flex", color: MUTED, fontSize: 36, fontWeight: 600 }}>send</div>
+        <div
+          style={{
+            display: "flex",
+            marginTop: 4,
+            color: INK,
+            fontFamily: DISPLAY,
+            fontSize: nameSize,
+            fontWeight: 800,
+            textAlign: "center",
+            lineHeight: 1.1,
+          }}
+        >
+          {displayName}
+        </div>
+        <div style={{ display: "flex", marginTop: 10, color: MUTED, fontSize: 36, fontWeight: 600 }}>
+          anonymous messages 💌
+        </div>
+
+        <div
+          style={{
+            display: "flex",
+            marginTop: 56,
+            padding: 28,
+            borderRadius: 40,
+            border: "6px solid #EDE5FB",
+          }}
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element -- Satori renders <img> */}
+          <img src={qr} width={480} height={480} alt="" />
         </div>
         <div
           style={{
             display: "flex",
-            marginTop: 20,
-            borderRadius: 999,
-            backgroundColor: "#FFFFFF",
+            marginTop: 40,
             color: INK,
             fontFamily: DISPLAY,
-            fontSize: 40,
+            fontSize: fitFontSize(displayUrl(link), [[28, 44], [36, 36], [46, 30]], 26),
             fontWeight: 800,
-            padding: "22px 48px",
+            textAlign: "center",
+            wordBreak: "break-all",
           }}
         >
-          askly · @{username}
+          {displayUrl(link)}
         </div>
+        <div style={{ display: "flex", marginTop: 8, color: MUTED, fontSize: 30, fontWeight: 500 }}>
+          @{username} · scan or tap the link
+        </div>
+      </div>
+
+      <div style={{ display: "flex", color: "rgba(255,255,255,0.9)", fontSize: 34, fontWeight: 600 }}>
+        no names. no judgement. just vibes ✨
+      </div>
+    </div>
+  );
+}
+
+function ProfileOgCard({ displayName, username, bio, qr }: ProfileCardContent & { qr: string }) {
+  const nameSize = fitFontSize(displayName, [[14, 72], [22, 60], [32, 48]], 40);
+  const tagline = bio ? tidy(bio).replace(/\s+/g, " ") : "Ask me anything, anonymously.";
+  return (
+    <div
+      style={{
+        width: "100%",
+        height: "100%",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "space-between",
+        gap: 48,
+        backgroundImage: GRADIENT,
+        padding: "56px 64px",
+        fontFamily: BODY,
+      }}
+    >
+      <div style={{ display: "flex", flexDirection: "column", flex: 1, height: "100%", justifyContent: "space-between" }}>
+        <Wordmark size={40} />
+        <div style={{ display: "flex", flexDirection: "column" }}>
+          <div style={{ display: "flex", color: "rgba(255,255,255,0.9)", fontSize: 32, fontWeight: 600 }}>
+            send me anonymous messages 💌
+          </div>
+          <div
+            style={{
+              display: "flex",
+              marginTop: 10,
+              color: "#FFFFFF",
+              fontFamily: DISPLAY,
+              fontSize: nameSize,
+              fontWeight: 800,
+              lineHeight: 1.05,
+            }}
+          >
+            {displayName}
+          </div>
+          <div
+            style={{
+              display: "flex",
+              marginTop: 16,
+              color: "rgba(255,255,255,0.85)",
+              fontSize: 28,
+              fontWeight: 500,
+              lineHeight: 1.35,
+              maxHeight: 28 * 1.35 * 2,
+              overflow: "hidden",
+            }}
+          >
+            {tagline}
+          </div>
+        </div>
+        <div style={{ display: "flex", color: "#FFFFFF", fontSize: 28, fontWeight: 600 }}>@{username}</div>
+      </div>
+
+      <div
+        style={{
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          borderRadius: 36,
+          backgroundColor: "#FFFFFF",
+          padding: 28,
+          boxShadow: "0 24px 48px -12px rgba(30, 20, 51, 0.35)",
+        }}
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element -- Satori renders <img> */}
+        <img src={qr} width={300} height={300} alt="" />
+        <div style={{ display: "flex", marginTop: 14, color: MUTED, fontSize: 24, fontWeight: 600 }}>scan to ask me</div>
       </div>
     </div>
   );

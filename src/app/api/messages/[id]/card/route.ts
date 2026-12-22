@@ -2,6 +2,7 @@ import type { NextRequest } from "next/server";
 import { fail, handle, rateLimited } from "@/lib/api/response";
 import { getApiContext } from "@/lib/auth/api";
 import { checkRateLimits } from "@/lib/security/rate-limit";
+import { profileUrl } from "@/lib/env";
 import { renderAnswerCard } from "@/lib/share/answer-card";
 import { uuidSchema } from "@/lib/validation/schemas";
 
@@ -41,6 +42,7 @@ export const GET = handle(async (request: NextRequest, { params }: Ctx) => {
       question: message.content,
       answer: includeAnswer ? (reply?.content ?? null) : null,
       username: profile.username,
+      link: profileUrl(profile.username),
     },
     "story",
     { headers: { "Cache-Control": "private, no-store" } },

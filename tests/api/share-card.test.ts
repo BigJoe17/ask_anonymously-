@@ -22,14 +22,23 @@ vi.mock("@/lib/security/rate-limit", () => ({
     return state.rateLimitOk;
   },
 }));
-vi.mock("@/lib/share/answer-card", () => ({
-  renderAnswerCard: (content: unknown, format: string, init?: ResponseInit) => {
-    state.rendered.push({ content, format, init });
-    return new Response("png", { headers: { "content-type": "image/png", ...(init?.headers as object) } });
-  },
-}));
+vi.mock("@/lib/share/answer-card", () => {
+  const png = (init?: ResponseInit) =>
+    new Response("png", { headers: { "content-type": "image/png", ...(init?.headers as object) } });
+  return {
+    renderAnswerCard: (content: unknown, format: string, init?: ResponseInit) => {
+      state.rendered.push({ content, format, init });
+      return png(init);
+    },
+    renderInviteCard: (content: unknown, init?: ResponseInit) => {
+      state.rendered.push({ content, format: "invite", init });
+      return png(init);
+    },
+  };
+});
 
 const { GET } = await import("@/app/api/messages/[id]/card/route");
+const { GET: getPoster } = await import("@/app/api/profile/card/route");
 
 const get = (id: string, query = "") =>
   GET(new NextRequest(new URL(`/api/messages/${id}/card${query}`, "http://localhost:3000")), {
@@ -44,7 +53,7 @@ beforeEach(() => {
   state.userClient = fakeSupabase({
     tables: {
       messages: { data: { content: "Favourite colour?", reply: [{ content: "Purple!" }] }, error: null },
-      profiles: { data: { username: "alice" }, error: null },
+      profiles: { data: { username: "alice", link: "http://localhost:3000/u/alice" }, error: null },
     },
   });
 });
@@ -80,7 +89,7 @@ describe("GET /api/messages/[id]/card", () => {
 
   it("404s when the message isn't yours (RLS returns nothing)", async () => {
     state.userClient = fakeSupabase({
-      tables: { messages: { data: null, error: null }, profiles: { data: { username: "alice" }, error: null } },
+      tables: { messages: { data: null, error: null }, profiles: { data: { username: "alice", link: "http://localhost:3000/u/alice" }, error: null } },
     });
     const res = await get(MESSAGE);
     expect(res.status).toBe(404);
@@ -95,25 +104,59 @@ describe("GET /api/messages/[id]/card", () => {
     expect(state.rendered).toEqual([
       expect.objectContaining({
         format: "story",
-        content: { question: "Favourite colour?", answer: null, username: "alice" },
+        content: { question: "Favourite colour?", answer: null, username: "alice", link: "http://localhost:3000/u/alice" },
       }),
     ]);
   });
 
   it("adds the reply with ?answer=1, and never passes sender details", async () => {
     await get(MESSAGE, "?answer=1");
-    expect(state.rendered[0].content).toEqual({ question: "Favourite colour?", answer: "Purple!", username: "alice" });
+    expect(state.rendered[0].content).toEqual({ question: "Favourite colour?", answer: "Purple!", username: "alice", link: "http://localhost:3000/u/alice" });
   });
 
   it("handles ?answer=1 on an unanswered message", async () => {
     state.userClient = fakeSupabase({
       tables: {
         messages: { data: { content: "Hi", reply: null }, error: null },
-        profiles: { data: { username: "alice" }, error: null },
+        profiles: { data: { username: "alice", link: "http://localhost:3000/u/alice" }, error: null },
       },
     });
     const res = await get(MESSAGE, "?answer=1");
     expect(res.status).toBe(200);
-    expect(state.rendered[0].content).toEqual({ question: "Hi", answer: null, username: "alice" });
+    expect(state.rendered[0].content).toEqual({ question: "Hi", answer: null, username: "alice", link: "http://localhost:3000/u/alice" });
+  });
+});
+
+describe("GET /api/profile/card", () => {
+  beforeEach(() => {
+    state.userClient = fakeSupabase({
+      tables: { profiles: { data: { username: "alice", display_name: "" }, error: null } },
+    });
+  });
+
+  it("requires sign-in", async () => {
+    state.user = null;
+    expect((await getPoster()).status).toBe(401);
+    expect(state.rendered).toHaveLength(0);
+  });
+
+  it("is rate limited per user", async () => {
+    state.rateLimitOk = false;
+    expect((await getPoster()).status).toBe(429);
+    expect(state.rateLimitChecks).toEqual([["shareCard", ALICE]]);
+  });
+
+  it("renders the viewer's own poster, falling back to the username for the name", async () => {
+    const res = await getPoster();
+    expect(res.status).toBe(200);
+    expect(res.headers.get("cache-control")).toBe("private, no-store");
+    expect(state.rendered).toEqual([
+      expect.objectContaining({
+        format: "invite",
+        content: { username: "alice", displayName: "alice", link: "http://localhost:3000/u/alice" },
+      }),
+    ]);
+    const filters = state.userClient.calls.filter((c) => c.method === "eq").map((c) => c.args);
+    expect(filters).toEqual([["id", ALICE]]);
   });
 });

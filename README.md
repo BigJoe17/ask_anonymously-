@@ -13,7 +13,8 @@ Built with Next.js 16 (App Router, Cache Components), TypeScript, Tailwind CSS v
 | Auth | Email/password sign-up, login, logout, email verification, password reset, protected routes |
 | Public profile `/u/[username]` | Avatar, name, bio, anonymous/identified toggle, send form, confirmation state, public answers |
 | Inbox `/inbox` | Live updates, unread indicators, All/Unread/Answered filters, pagination, reply (public or private), mark read/unread, delete, report, block, loading skeletons, empty states, confirmation dialogs |
-| Sharing | Story-sized (1080×1920) image of a question, optionally with your answer, via native share sheet or download; public answer permalinks `/u/[username]/a/[id]` with generated link-preview images. Cards never show the sender |
+| Sharing | One-tap sharing to WhatsApp, Instagram, Snapchat, X, Facebook, Telegram, copy link or the device share sheet. Story cards (1080×1920) of a question, optionally with your answer, and a "send me anonymous messages" poster, both with a QR code to your profile; printable QR download; designed link previews for profiles and public answers (`/u/[username]/a/[id]`). Cards never show the sender |
+| Emails | Branded HTML templates for every Supabase Auth email (confirm, reset, email change, magic link, invite, reauthentication code, security notices); see "Email templates" below |
 | Dashboard `/dashboard` | Share link with copy/native share, live stats (total, unread, answered), recent messages |
 | Settings `/settings` | Display name, username, bio, avatar upload, privacy (pause inbox, allow anonymous/identified, show answers), blocked senders, change password, delete account |
 | Safety | Reports with moderator queue (`/moderation`), silent blocks, database-backed rate limits, spam heuristics, honeypot, duplicate detection, optional Cloudflare Turnstile CAPTCHA |
@@ -69,6 +70,7 @@ All endpoints return `{ ok: true, data }` or `{ ok: false, error: { code, messag
 | `POST /api/messages/[id]/reply` | Required | Create or update your reply `{ content, isPublic }` |
 | `DELETE /api/messages/[id]/reply` | Required | Remove your reply |
 | `GET /api/messages/[id]/card?answer=1` | Required | PNG story card of your message (`answer=1` adds your reply). Private, uncached, rate limited |
+| `GET /api/profile/card` | Required | PNG "send me anonymous messages" story poster with a QR code. Private, uncached, rate limited |
 | `POST /api/reports` | Required | `{ messageId, reason, details?, blockSender? }` |
 | `PATCH /api/reports/[id]` | Moderator | `{ status, deleteMessage? }` |
 | `POST /api/blocks` / `GET /api/blocks` | Required | Block a message's sender / list blocks |
@@ -162,6 +164,18 @@ They get a **Moderation** tab listing open reports.
 ### CAPTCHA (optional)
 
 Create a Cloudflare Turnstile widget and set `NEXT_PUBLIC_TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY`. Anonymous sends then require a valid token. You can also enable Turnstile for sign-up in **Authentication → Attack Protection**.
+
+### Email templates
+
+Templates live in `supabase/templates/` and are generated from one layout in `scripts/email/build.mjs` (email-safe tables and inline CSS, dark mode, an Outlook-compatible button, token-hash links that work across devices).
+
+```bash
+npm run email:build             # regenerate supabase/templates/*.html after editing the script
+npm run email:push -- --dry-run # show which template fields would change on the hosted project
+npm run email:push              # update only the templates and subjects on the hosted project
+```
+
+The local stack picks them up from `supabase/config.jsonc`. **Hosted free-tier projects need a custom SMTP provider before Supabase accepts custom templates** (Authentication → Emails → SMTP Settings; Resend, Brevo, Postmark and SendGrid all work). Supabase's built-in sender is rate limited and meant for testing anyway.
 
 ### Regenerating database types
 

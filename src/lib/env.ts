@@ -41,6 +41,11 @@ export function getSiteUrl(): string {
   return "http://localhost:3000";
 }
 
+/** Public profile URL, e.g. https://askly.app/u/joe. */
+export function profileUrl(username: string): string {
+  return `${getSiteUrl()}/u/${username}`;
+}
+
 export function getTurnstileSiteKey(): string | undefined {
   return process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || undefined;
 }

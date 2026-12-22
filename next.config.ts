@@ -9,6 +9,8 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/api/messages/[id]/card": ["./assets/fonts/*.woff"],
     "/u/[username]/a/[answerId]/opengraph-image": ["./assets/fonts/*.woff"],
+    "/u/[username]/opengraph-image": ["./assets/fonts/*.woff"],
+    "/api/profile/card": ["./assets/fonts/*.woff"],
   },
   turbopack: {
     root: import.meta.dirname,

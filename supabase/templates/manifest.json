@@ -1,0 +1,38 @@
+{
+  "templates": {
+    "confirmation": {
+      "subject": "Confirm your ASKLY account ✨",
+      "file": "confirmation.html"
+    },
+    "recovery": {
+      "subject": "Reset your ASKLY password",
+      "file": "recovery.html"
+    },
+    "email_change": {
+      "subject": "Confirm your new email for ASKLY",
+      "file": "email_change.html"
+    },
+    "magic_link": {
+      "subject": "Your ASKLY sign-in link",
+      "file": "magic_link.html"
+    },
+    "invite": {
+      "subject": "You've been invited to ASKLY 🎉",
+      "file": "invite.html"
+    },
+    "reauthentication": {
+      "subject": "Your ASKLY verification code",
+      "file": "reauthentication.html"
+    }
+  },
+  "notifications": {
+    "password_changed": {
+      "subject": "Your ASKLY password was changed",
+      "file": "notification_password_changed.html"
+    },
+    "email_changed": {
+      "subject": "Your ASKLY email was changed",
+      "file": "notification_email_changed.html"
+    }
+  }
+}
