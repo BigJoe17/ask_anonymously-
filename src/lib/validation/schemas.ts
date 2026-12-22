@@ -119,7 +119,7 @@ export const updateMessageSchema = z.object({ isRead: z.boolean() });
 
 export const replySchema = z.object({
   content: text(LIMITS.replyMax, "Reply"),
-  isPublic: z.boolean().default(true),
+  isPublic: z.boolean().default(false),
 });
 
 // --- Safety -------------------------------------------------------------------

@@ -45,7 +45,7 @@ type Props = {
 export function MessageDialog({ message, onOpenChange, onUpdate, onDelete, username, showAnswers }: Props) {
   // Keyed by message id in the parent, so state initialises per message.
   const [reply, setReply] = useState(message?.reply?.content ?? "");
-  const [isPublic, setIsPublic] = useState(message?.reply?.isPublic ?? true);
+  const [isPublic, setIsPublic] = useState(message?.reply?.isPublic ?? false);
   const [saving, setSaving] = useState(false);
   const [confirm, setConfirm] = useState<"delete" | "block" | "unreply" | null>(null);
   const [reportOpen, setReportOpen] = useState(false);
@@ -74,7 +74,7 @@ export function MessageDialog({ message, onOpenChange, onUpdate, onDelete, usern
       return;
     }
     onUpdate({ ...message, isRead: true, reply: res.data });
-    toast.success(isPublic ? "Answer posted to your profile" : "Reply saved");
+    toast.success("Reply saved");
   };
 
   const removeReply = async () => {
@@ -201,12 +201,12 @@ export function MessageDialog({ message, onOpenChange, onUpdate, onDelete, usern
               </div>
               <label className="flex items-center justify-between gap-3 rounded-2xl border-2 px-3.5 py-2.5">
                 <span className="text-sm">
-                  <span className="font-medium">Show on my public profile</span>
+                  <span className="font-medium">Allow a shareable link</span>
                   <span className="block text-xs text-muted-foreground">
-                    Shares the question and your answer, never who sent it.
+                    Only people you send the link to can see this answer. It&apos;s never listed on your profile.
                   </span>
                 </span>
-                <Switch checked={isPublic} onCheckedChange={setIsPublic} aria-label="Show on my public profile" />
+                <Switch checked={isPublic} onCheckedChange={setIsPublic} aria-label="Allow a shareable link" />
               </label>
               <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
                 {message.reply ? (
@@ -254,7 +254,7 @@ export function MessageDialog({ message, onOpenChange, onUpdate, onDelete, usern
         open={confirm === "unreply"}
         onOpenChange={(o) => !o && setConfirm(null)}
         title="Remove your reply?"
-        description="It will also disappear from your public profile."
+        description="Any shared link to this answer will stop working."
         confirmLabel="Remove"
         destructive
         onConfirm={removeReply}

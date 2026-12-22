@@ -293,8 +293,8 @@ describe("reply permissions", () => {
     const res = await postReply({ content: "Purple", user_id: BOB });
     expect(res.status).toBe(201);
     expect(writes().map((c) => [c.method, c.args[0]])).toEqual([
-      ["update", { content: "Purple", is_public: true }],
-      ["insert", { message_id: MESSAGE, user_id: ALICE, content: "Purple", is_public: true }],
+      ["update", { content: "Purple", is_public: false }],
+      ["insert", { message_id: MESSAGE, user_id: ALICE, content: "Purple", is_public: false }],
     ]);
   });
 

@@ -10,12 +10,10 @@ import { UserAvatar } from "@/components/shared/user-avatar";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getTurnstileSiteKey } from "@/lib/env";
-import { getPublicAnswers, getPublicProfile } from "@/lib/services/public-profile";
+import { getPublicProfile } from "@/lib/services/public-profile";
 import { usernameSchema } from "@/lib/validation/schemas";
 
 type Props = { params: Promise<{ username: string }> };
-
-const ANSWER_COLORS = ["bg-secondary", "bg-blush", "bg-primary", "bg-mint"] as const;
 
 async function resolveProfile(params: Props["params"]) {
   const parsed = usernameSchema.safeParse(decodeURIComponent((await params).username));
@@ -58,7 +56,6 @@ export default function PublicProfilePage({ params }: Props) {
 async function Profile({ params }: Props) {
   const profile = await resolveProfile(params);
   if (!profile) notFound();
-  const answers = profile.showAnswers ? await getPublicAnswers(profile.username) : [];
   const canReceive = profile.acceptingMessages && (profile.allowAnonymous || profile.allowIdentified);
 
   return (
@@ -88,26 +85,6 @@ async function Profile({ params }: Props) {
         </div>
       )}
 
-      {answers.length > 0 ? (
-        <section className="space-y-3">
-          <h2 className="font-display text-lg uppercase">Answers</h2>
-          <ul className="grid gap-4">
-            {answers.map((a, i) => (
-              <li key={a.id}>
-                <Link
-                  href={`/u/${profile.username}/a/${a.id}`}
-                  className="nb-press block overflow-hidden rounded-2xl border-2 bg-card shadow-nb outline-none focus-visible:ring-3 focus-visible:ring-ring/40"
-                >
-                  <p className={`border-b-2 border-border px-5 py-4 font-bold break-words whitespace-pre-line text-[#111] ${ANSWER_COLORS[i % ANSWER_COLORS.length]}`}>
-                    {a.question}
-                  </p>
-                  <p className="px-5 py-4 text-[15px] font-medium break-words whitespace-pre-line">{a.answer}</p>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
 
       <div className="text-center">
         <Button asChild variant="link">

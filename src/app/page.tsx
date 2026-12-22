@@ -46,8 +46,8 @@ const FEATURES = [
   },
   {
     icon: UserRoundCheckIcon,
-    title: "Public answers",
-    body: "Reply privately or share your answer on your profile so friends see what you said.",
+    title: "Share your answers",
+    body: "Replies stay private. Turn your favourite answers into story cards and share them wherever you like.",
   },
   {
     icon: FlagIcon,

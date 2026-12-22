@@ -157,7 +157,7 @@ function EmptyInbox({ filter, username }: { filter: Filter; username: string }) 
   const copy = {
     all: { title: "Your inbox is waiting", body: "Share your link and messages will appear here instantly." },
     unread: { title: "All caught up", body: "You've read every message. Nice." },
-    answered: { title: "No answers yet", body: "Open a message and reply. Public answers show on your profile." },
+    answered: { title: "No answers yet", body: "Open a message and reply. Only you see your replies unless you share one." },
   }[filter];
 
   return (

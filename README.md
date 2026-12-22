@@ -11,7 +11,7 @@ Built with Next.js 16 (App Router, Cache Components), TypeScript, Tailwind CSS v
 | Area | What's included |
 | --- | --- |
 | Auth | Email/password sign-up, login, logout, email verification, password reset, protected routes |
-| Public profile `/u/[username]` | Avatar, name, bio, anonymous/identified toggle, send form, confirmation state, public answers |
+| Public profile `/u/[username]` | Avatar, name, bio, anonymous/identified toggle, send form, confirmation state. Answers are never listed here; they are only reachable through links the owner shares |
 | Inbox `/inbox` | Live updates, unread indicators, All/Unread/Answered filters, pagination, reply (public or private), mark read/unread, delete, report, block, loading skeletons, empty states, confirmation dialogs |
 | Sharing | One-tap sharing to WhatsApp, Instagram, Snapchat, X, Facebook, Telegram, copy link or the device share sheet. Story cards (1080×1920) of a question, optionally with your answer, and a "send me anonymous messages" poster, both with a QR code to your profile; printable QR download; designed link previews for profiles and public answers (`/u/[username]/a/[id]`). Cards never show the sender |
 | Emails | Branded HTML templates for every Supabase Auth email (confirm, reset, email change, magic link, invite, reauthentication code, security notices); see "Email templates" below |

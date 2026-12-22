@@ -434,19 +434,19 @@ describe("replies", () => {
     expect(res.rows).toHaveLength(0);
   });
 
-  it("exposes public answers without sender identity", async () => {
-    const res = await t.as("anon", null, (db) =>
-      db.query<Record<string, unknown>>(`select * from public.get_public_answers('alice')`),
-    );
-    expect(res.rows).toHaveLength(1);
-    expect(Object.keys(res.rows[0]).sort()).toEqual(["answer", "answered_at", "question", "reply_id"]);
+  it("never lets visitors or other users list someone's answers", async () => {
+    for (const [role, uid] of [["anon", null], ["authenticated", mallory]] as const) {
+      await expect(
+        t.as(role, uid, (db) => db.query(`select * from public.get_public_answers('alice')`)),
+      ).rejects.toThrow(/permission denied/);
+    }
   });
 
-  it("hides answers when the profile turns them off", async () => {
-    await t.db.query(`update public.profiles set show_answers = false where id = $1`, [alice]);
-    const res = await t.as("anon", null, (db) => db.query(`select * from public.get_public_answers('alice')`));
-    expect(res.rows).toHaveLength(0);
-    await t.db.query(`update public.profiles set show_answers = true where id = $1`, [alice]);
+  it("makes new replies private by default", async () => {
+    const res = await t.db.query<{ column_default: string }>(
+      `select column_default from information_schema.columns where table_name = 'replies' and column_name = 'is_public'`,
+    );
+    expect(res.rows[0].column_default).toBe("false");
   });
 
   describe("get_public_answer (permalinks)", () => {

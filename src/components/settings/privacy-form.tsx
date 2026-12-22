@@ -11,7 +11,7 @@ const ROWS: Array<{ key: keyof Prefs; title: string; body: string }> = [
   { key: "acceptingMessages", title: "Accept new messages", body: "Turn off to pause your inbox. Your profile stays visible." },
   { key: "allowAnonymous", title: "Allow anonymous messages", body: "Anyone with your link can message you without signing in." },
   { key: "allowIdentified", title: "Allow messages with a name", body: "Signed-in people can choose to show who they are." },
-  { key: "showAnswers", title: "Show public answers on my profile", body: "Answers you mark public appear on your page. Senders are never shown." },
+  { key: "showAnswers", title: "Allow shareable answer links", body: "Answers you allow can be opened from a link you share. Your profile never lists them, and senders are never shown." },
 ];
 
 export function PrivacyForm({ initial }: { initial: Prefs }) {

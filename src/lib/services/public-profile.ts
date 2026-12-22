@@ -1,7 +1,7 @@
 import "server-only";
 import { cacheLife, cacheTag, revalidateTag } from "next/cache";
 import { createPublicClient } from "@/lib/supabase/public";
-import type { PublicAnswer, PublicProfile, SharedAnswer } from "@/lib/types";
+import type { PublicProfile, SharedAnswer } from "@/lib/types";
 
 export const profileTag = (username: string) => `profile:${username}`;
 export const answersTag = (username: string) => `answers:${username}`;
@@ -37,25 +37,6 @@ export async function getPublicProfile(username: string): Promise<PublicProfile 
     allowIdentified: data.allow_identified,
     showAnswers: data.show_answers,
   };
-}
-
-export async function getPublicAnswers(username: string): Promise<PublicAnswer[]> {
-  "use cache";
-  cacheTag(answersTag(username));
-  cacheLife("minutes");
-
-  const { data, error } = await createPublicClient().rpc("get_public_answers", {
-    p_username: username,
-    p_limit: 20,
-  });
-  if (error) throw new Error(`getPublicAnswers failed: ${error.message}`);
-
-  return (data ?? []).map((row) => ({
-    id: row.reply_id,
-    question: row.question,
-    answer: row.answer,
-    answeredAt: row.answered_at,
-  }));
 }
 
 /** One public answer, for its permalink page and link-preview image. */
