@@ -56,6 +56,7 @@ export async function getPublicAnswer(username: string, replyId: string): Promis
 
   return {
     id: row.reply_id,
+    prompt: row.prompt ?? null,
     question: row.question,
     answer: row.answer,
     answeredAt: row.answered_at,

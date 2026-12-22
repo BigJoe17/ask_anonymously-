@@ -44,7 +44,7 @@ export function ShareDialog({ message, username, showAnswers, open, onOpenChange
   const answerIsLinkable = withAnswer && Boolean(message.reply?.isPublic) && showAnswers;
   const origin = typeof window === "undefined" ? "" : window.location.origin;
   const url = answerIsLinkable ? `${origin}/u/${username}/a/${message.reply!.id}` : `${origin}/u/${username}`;
-  const text = withAnswer ? "I answered this on ASKLY 👀 Ask me anything:" : "Someone asked me this 👀 Ask me anything anonymously:";
+  const text = shareText(message.prompt, withAnswer);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -100,4 +100,14 @@ export function ShareDialog({ message, username, showAnswers, open, onOpenChange
       </DialogContent>
     </Dialog>
   );
+}
+
+/** The caption that goes with the card: names the question when there was one. */
+export function shareText(prompt: string | null, withAnswer: boolean): string {
+  if (prompt) {
+    return withAnswer
+      ? `I asked “${prompt}” and someone answered 👀 Here's my reply. Your turn, anonymously:`
+      : `I asked “${prompt}” and someone said this 👀 Your turn, anonymously:`;
+  }
+  return withAnswer ? "I answered this on ASKLY 👀 Ask me anything:" : "Someone asked me this 👀 Ask me anything anonymously:";
 }

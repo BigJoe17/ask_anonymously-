@@ -111,14 +111,36 @@ describe("GET /api/messages/[id]/card", () => {
     expect(state.rendered).toEqual([
       expect.objectContaining({
         format: "story",
-        content: { question: "Favourite colour?", answer: null, username: "alice", link: "http://localhost:3000/u/alice" },
+        content: { prompt: null, question: "Favourite colour?", answer: null, username: "alice", link: "http://localhost:3000/u/alice" },
       }),
     ]);
   });
 
   it("adds the reply with ?answer=1, and never passes sender details", async () => {
     await get(MESSAGE, "?answer=1");
-    expect(state.rendered[0].content).toEqual({ question: "Favourite colour?", answer: "Purple!", username: "alice", link: "http://localhost:3000/u/alice" });
+    expect(state.rendered[0].content).toEqual({ prompt: null, question: "Favourite colour?", answer: "Purple!", username: "alice", link: "http://localhost:3000/u/alice" });
+  });
+
+  it("shows the prompt the sender was answering above their message", async () => {
+    state.userClient = fakeSupabase({
+      tables: {
+        messages: {
+          data: { content: "Your laugh", prompt: "What do you admire about me?", reply: [{ content: "Aww thank you" }] },
+          error: null,
+        },
+        profiles: { data: { username: "alice", link: "http://localhost:3000/u/alice" }, error: null },
+      },
+    });
+    await get(MESSAGE, "?answer=1");
+    expect(state.rendered[0].content).toEqual({
+      prompt: "What do you admire about me?",
+      question: "Your laugh",
+      answer: "Aww thank you",
+      username: "alice",
+      link: "http://localhost:3000/u/alice",
+    });
+    const selects = state.userClient.calls.filter((c) => c.table === "messages" && c.method === "select").map((c) => c.args[0]);
+    expect(String(selects[0])).toContain("prompt");
   });
 
   it("handles ?answer=1 on an unanswered message", async () => {
@@ -130,7 +152,7 @@ describe("GET /api/messages/[id]/card", () => {
     });
     const res = await get(MESSAGE, "?answer=1");
     expect(res.status).toBe(200);
-    expect(state.rendered[0].content).toEqual({ question: "Hi", answer: null, username: "alice", link: "http://localhost:3000/u/alice" });
+    expect(state.rendered[0].content).toEqual({ prompt: null, question: "Hi", answer: null, username: "alice", link: "http://localhost:3000/u/alice" });
   });
 });
 
@@ -173,6 +195,7 @@ describe("card options", () => {
     const res = await get(MESSAGE, "?answer=1&theme=night&handle=0");
     expect(res.status).toBe(200);
     expect(state.rendered[0].content).toEqual({
+      prompt: null,
       question: "Favourite colour?",
       answer: "Purple!",
       username: null,

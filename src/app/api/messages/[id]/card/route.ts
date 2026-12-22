@@ -10,7 +10,8 @@ type Ctx = { params: Promise<{ id: string }> };
 
 /**
  * A story-sized PNG of one of your messages, for sharing to Instagram, TikTok
- * and so on. `?answer=1` adds your reply, `?theme=` picks the background and
+ * and so on. The prompt the sender was answering (if any) is shown above their
+ * message. `?answer=1` adds your reply, `?theme=` picks the background and
  * `?handle=0` leaves your username off. Only the recipient can render it (the
  * lookup goes through RLS), and the sender is never shown.
  */
@@ -26,7 +27,7 @@ export const GET = handle(async (request: NextRequest, { params }: Ctx) => {
   const [{ data: message, error }, { data: profile }] = await Promise.all([
     supabase
       .from("messages")
-      .select("content, reply:replies ( content )")
+      .select("content, prompt, reply:replies ( content )")
       .eq("id", id.data)
       .eq("recipient_id", user.id)
       .maybeSingle(),
@@ -42,6 +43,7 @@ export const GET = handle(async (request: NextRequest, { params }: Ctx) => {
 
   return await renderAnswerCard(
     {
+      prompt: message.prompt ?? null,
       question: message.content,
       answer: includeAnswer ? (reply?.content ?? null) : null,
       username: showHandle ? profile.username : null,

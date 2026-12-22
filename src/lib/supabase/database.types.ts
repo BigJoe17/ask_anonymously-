@@ -390,6 +390,7 @@ export type Database = {
         Args: { p_username: string; p_reply_id: string };
         Returns: {
           reply_id: string;
+          prompt: string | null;
           question: string;
           answer: string;
           answered_at: string;

@@ -13,7 +13,7 @@ export default async function Image({ params }: { params: AnswerParams }) {
     return renderAnswerCard({ question: "Ask me anything, anonymously.", username: "askly", link: getSiteUrl() }, "og");
   }
   return renderAnswerCard(
-    { question: answer.question, answer: answer.answer, username: answer.username, link: profileUrl(answer.username) },
+    { prompt: answer.prompt, question: answer.question, answer: answer.answer, username: answer.username, link: profileUrl(answer.username) },
     "og",
   );
 }

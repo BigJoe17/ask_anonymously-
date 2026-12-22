@@ -57,6 +57,8 @@ export type PublicAnswer = {
 };
 
 export type SharedAnswer = PublicAnswer & {
+  /** The prompt the sender was answering, if they picked one. */
+  prompt: string | null;
   username: string;
   displayName: string;
   avatarUrl: string | null;

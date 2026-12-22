@@ -24,6 +24,8 @@ export const CARD_FORMATS = {
 export type CardFormat = keyof typeof CARD_FORMATS;
 
 export type CardContent = {
+  /** The prompt the sender was answering ("What do you admire about me?"), if any. */
+  prompt?: string | null;
   question: string;
   answer?: string | null;
   /** null leaves the handle off the card (the QR then points to the home page). */
@@ -153,8 +155,10 @@ function Wordmark({ size, inverted = false }: { size: number; inverted?: boolean
   );
 }
 
-function StoryCard({ question, answer, username, link, qr, theme }: CardContent & { qr: string; theme: CardTheme }) {
+function StoryCard({ prompt, question, answer, username, link, qr, theme }: CardContent & { qr: string; theme: CardTheme }) {
   const t = CARD_THEMES[theme];
+  const p = prompt ? tidy(prompt) : null;
+  const promptSize = p ? fitFontSize(p, [[50, 42], [100, 37], [200, 32]], 30) : 0;
   const q = tidy(question);
   const a = answer ? tidy(answer) : null;
   const questionSize = fitFontSize(q, [[40, 64], [90, 54], [160, 46], [260, 40]], 34);
@@ -191,21 +195,60 @@ function StoryCard({ question, answer, username, link, qr, theme }: CardContent 
             ...brutal(7, 18, t.shadow),
           }}
         >
-          <div
-            style={{
-              display: "flex",
-              backgroundColor: INK,
-              borderRadius: "36px 36px 0 0",
-              color: PAPER,
-              fontSize: 32,
-              fontWeight: 700,
-              letterSpacing: 2,
-              padding: "26px 44px",
-              textTransform: "uppercase",
-            }}
-          >
-            send me anonymous messages!
-          </div>
+          {p ? (
+            // The question they were answering, so the card reads on its own.
+            <div
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                backgroundColor: INK,
+                borderRadius: "36px 36px 0 0",
+                color: PAPER,
+                padding: "30px 44px 34px",
+              }}
+            >
+              <div
+                style={{
+                  display: "flex",
+                  color: SUN,
+                  fontSize: 26,
+                  fontWeight: 700,
+                  letterSpacing: 2,
+                  textTransform: "uppercase",
+                }}
+              >
+                {username ? "I asked" : "the question"}
+              </div>
+              <div
+                style={{
+                  display: "flex",
+                  marginTop: 10,
+                  fontSize: promptSize,
+                  fontWeight: 700,
+                  lineHeight: 1.25,
+                  wordBreak: "break-word",
+                }}
+              >
+                {p}
+              </div>
+            </div>
+          ) : (
+            <div
+              style={{
+                display: "flex",
+                backgroundColor: INK,
+                borderRadius: "36px 36px 0 0",
+                color: PAPER,
+                fontSize: 32,
+                fontWeight: 700,
+                letterSpacing: 2,
+                padding: "26px 44px",
+                textTransform: "uppercase",
+              }}
+            >
+              send me anonymous messages!
+            </div>
+          )}
           <div
             style={{
               display: "flex",
@@ -577,10 +620,13 @@ function ProfileOgCard({ displayName, username, bio, qr }: ProfileCardContent & 
   );
 }
 
-function OgCard({ question, answer, username }: CardContent) {
+function OgCard({ prompt, question, answer, username }: CardContent) {
+  const p = prompt ? tidy(prompt) : null;
   const q = tidy(question);
   const a = answer ? tidy(answer) : null;
-  const questionSize = fitFontSize(q, [[40, 50], [90, 40], [160, 32]], 26);
+  // With a prompt on top there is less room, so the message gets two lines.
+  const questionSize = fitFontSize(q, p ? [[40, 40], [90, 32]] : [[40, 50], [90, 40], [160, 32]], 26);
+  const questionLines = p && a ? 2 : 3;
   const answerSize = a ? fitFontSize(a, [[80, 30], [180, 26]], 22) : 0;
 
   return (
@@ -624,6 +670,24 @@ function OgCard({ question, answer, username }: CardContent) {
           ...brutal(5, 12),
         }}
       >
+        {p ? (
+          <div
+            style={{
+              display: "flex",
+              backgroundColor: INK,
+              color: PAPER,
+              padding: "14px 40px",
+              fontSize: 24,
+              fontWeight: 700,
+              lineHeight: 1.3,
+              maxHeight: 24 * 1.3 * 2 + 28,
+              overflow: "hidden",
+              wordBreak: "break-word",
+            }}
+          >
+            {`Q: ${p}`}
+          </div>
+        ) : null}
         <div
           style={{
             display: "flex",
@@ -633,7 +697,7 @@ function OgCard({ question, answer, username }: CardContent) {
             fontFamily: DISPLAY,
             fontSize: questionSize,
             lineHeight: 1.25,
-            maxHeight: questionSize * 1.25 * 3 + 60,
+            maxHeight: questionSize * 1.25 * questionLines + 60,
             overflow: "hidden",
             wordBreak: "break-word",
           }}

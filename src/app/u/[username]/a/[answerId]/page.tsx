@@ -16,7 +16,9 @@ type Props = { params: AnswerParams };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const answer = await resolveAnswer(params);
   if (!answer) return { title: "Answer not found" };
-  const title = `${answer.displayName} answered: “${truncate(answer.question, 80)}”`;
+  const title = answer.prompt
+    ? `${answer.displayName} asked: “${truncate(answer.prompt, 80)}”`
+    : `${answer.displayName} answered: “${truncate(answer.question, 80)}”`;
   const description = truncate(answer.answer, 160);
   return {
     title,
@@ -62,6 +64,12 @@ async function Answer({ params }: Props) {
       </Link>
 
       <article className="overflow-hidden rounded-2xl border-2 bg-card shadow-nb-lg">
+        {answer.prompt ? (
+          <div className="border-b-2 border-[#111] bg-[#111] px-6 py-4 text-white">
+            <p className="text-xs font-bold tracking-widest text-white/70 uppercase">{answer.displayName} asked</p>
+            <p className="mt-1 font-bold leading-snug break-words">{answer.prompt}</p>
+          </div>
+        ) : null}
         <p className="bg-askly border-b-2 border-[#111] px-6 py-8 text-center font-display text-xl leading-snug break-words whitespace-pre-line sm:text-2xl">
           {answer.question}
         </p>

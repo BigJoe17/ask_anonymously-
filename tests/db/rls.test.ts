@@ -466,8 +466,15 @@ describe("replies", () => {
       expect(res.rows).toHaveLength(1);
       expect(res.rows[0]).toMatchObject({ reply_id: replyId, answer: "Purple!", username: "alice", display_name: "Alice" });
       expect(Object.keys(res.rows[0]).sort()).toEqual(
-        ["answer", "answered_at", "avatar_url", "display_name", "question", "reply_id", "username"].sort(),
+        ["answer", "answered_at", "avatar_url", "display_name", "prompt", "question", "reply_id", "username"].sort(),
       );
+    });
+
+    it("includes the prompt the sender was answering, or null", async () => {
+      expect((await one("alice", replyId)).rows[0].prompt).toBeNull();
+      await t.db.query(`update public.messages set prompt_id = 'admire-about-me', prompt = 'What do you admire about me?' where id = $1`, [message]);
+      expect((await one("alice", replyId)).rows[0].prompt).toBe("What do you admire about me?");
+      await t.db.query(`update public.messages set prompt_id = null, prompt = null where id = $1`, [message]);
     });
 
     it("won't resolve an answer under someone else's username", async () => {
