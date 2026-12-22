@@ -39,13 +39,13 @@ export function ReportList({ initial }: { initial: ModReport[] }) {
   };
 
   if (reports.length === 0) {
-    return <div className="rounded-3xl border border-dashed p-10 text-center text-sm text-muted-foreground">No open reports. 🎉</div>;
+    return <div className="rounded-2xl border-2 border-dashed p-10 text-center text-sm text-muted-foreground">No open reports. 🎉</div>;
   }
 
   return (
     <ul className="grid gap-3">
       {reports.map((r) => (
-        <li key={r.id} className="rounded-3xl border bg-card p-5">
+        <li key={r.id} className="rounded-2xl border-2 bg-card p-5">
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant="destructive">{REPORT_REASON_LABELS[r.reason]}</Badge>
             <Badge variant="secondary">{r.status}</Badge>

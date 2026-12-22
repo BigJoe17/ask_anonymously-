@@ -5,8 +5,9 @@
  *   node scripts/email/build.mjs      → writes supabase/templates/*.html
  *
  * Email clients are hostile to modern CSS, so the layout uses tables, inline
- * styles, bgcolor fallbacks for gradients (Outlook), a bulletproof button, a
- * hidden preheader, a plain-text fallback link and dark-mode-aware colours.
+ * styles, a bulletproof button, a hidden preheader, a plain-text fallback link
+ * and dark-mode-aware colours. The neo-brutalist "hard shadow" is drawn with
+ * thicker right/bottom borders, since many clients drop box-shadow.
  * Go template variables ({{ .TokenHash }} etc.) are filled in by Supabase.
  *
  * Links use the token-hash flow to /auth/confirm, so they work even when the
@@ -18,15 +19,15 @@ import path from "node:path";
 const OUT = path.resolve(import.meta.dirname, "../../supabase/templates");
 
 const BRAND = {
-  purple: "#6D3BEB",
-  violet: "#A855F7",
-  pink: "#E25BB8",
-  ink: "#1E1433",
-  muted: "#6B5E86",
-  line: "#ECE6F7",
-  page: "#F6F2FD",
+  lilac: "#A388EE",
+  sun: "#FFD23F",
+  ink: "#111111",
+  muted: "#4A4540",
+  page: "#FFF4E0",
 };
-const GRADIENT = `linear-gradient(135deg, ${BRAND.violet} 0%, ${BRAND.purple} 50%, ${BRAND.pink} 100%)`;
+/** Black outline with a hard offset "shadow" on the right and bottom. */
+const BOX = (w = 3, shadow = 7) =>
+  `border:${w}px solid ${BRAND.ink}; border-right-width:${shadow}px; border-bottom-width:${shadow}px;`;
 const FONT = `-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif`;
 
 /** Link to the app's confirm route with the token hash. */
@@ -38,15 +39,15 @@ function button(href, label) {
   return `
 <table role="presentation" border="0" cellpadding="0" cellspacing="0" align="center" style="margin:28px auto 8px;">
   <tr>
-    <td align="center" bgcolor="${BRAND.purple}" style="border-radius:999px; background:${BRAND.purple}; background-image:${GRADIENT};">
+    <td align="center" bgcolor="${BRAND.sun}" style="border-radius:12px; background:${BRAND.sun}; ${BOX(3, 6)}">
       <!--[if mso]>
-      <v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" href="${href}" style="height:52px;v-text-anchor:middle;width:260px;" arcsize="50%" stroke="f" fillcolor="${BRAND.purple}">
-        <center style="color:#ffffff;font-family:Arial,sans-serif;font-size:16px;font-weight:bold;">${label}</center>
+      <v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" href="${href}" style="height:54px;v-text-anchor:middle;width:270px;" arcsize="20%" strokecolor="${BRAND.ink}" strokeweight="3px" fillcolor="${BRAND.sun}">
+        <center style="color:${BRAND.ink};font-family:Arial,sans-serif;font-size:16px;font-weight:bold;">${label}</center>
       </v:roundrect>
       <![endif]-->
       <!--[if !mso]><!-->
       <a href="${href}" target="_blank" class="btn"
-         style="display:inline-block; padding:16px 36px; font-family:${FONT}; font-size:16px; font-weight:700; line-height:20px; color:#ffffff; text-decoration:none; border-radius:999px;">
+         style="display:inline-block; padding:16px 34px; font-family:${FONT}; font-size:16px; font-weight:800; line-height:20px; color:${BRAND.ink}; text-decoration:none; text-transform:uppercase; letter-spacing:0.5px; border-radius:10px;">
         ${label}
       </a>
       <!--<![endif]-->
@@ -59,8 +60,8 @@ function codeBox(code) {
   return `
 <table role="presentation" border="0" cellpadding="0" cellspacing="0" align="center" style="margin:28px auto 8px;">
   <tr>
-    <td align="center" class="code" bgcolor="${BRAND.page}"
-        style="border-radius:16px; border:2px dashed ${BRAND.violet}; padding:18px 32px; font-family:'SFMono-Regular', Menlo, Consolas, monospace; font-size:32px; font-weight:700; letter-spacing:10px; color:${BRAND.ink};">
+    <td align="center" class="code" bgcolor="${BRAND.sun}"
+        style="border-radius:14px; ${BOX(3, 6)} padding:18px 32px; font-family:'SFMono-Regular', Menlo, Consolas, monospace; font-size:32px; font-weight:700; letter-spacing:10px; color:${BRAND.ink};">
       ${code}
     </td>
   </tr>
@@ -71,7 +72,7 @@ function fallbackLink(href) {
   return `
 <p class="muted" style="margin:24px 0 0; font-family:${FONT}; font-size:13px; line-height:20px; color:${BRAND.muted};">
   Button not working? Copy and paste this link into your browser:<br>
-  <a href="${href}" style="color:${BRAND.purple}; word-break:break-all;">${href}</a>
+  <a href="${href}" style="color:${BRAND.ink}; text-decoration:underline; word-break:break-all;">${href}</a>
 </p>`;
 }
 
@@ -99,12 +100,12 @@ function layout({ title, preheader, emoji, heading, intro, action, footnote }) {
       .h1 { font-size:26px !important; line-height:32px !important; }
     }
     @media (prefers-color-scheme: dark) {
-      .page { background:#120B22 !important; }
-      .card { background:#1E1433 !important; }
-      .text, .h1 { color:#F4EEFF !important; }
-      .muted { color:#B9ACD6 !important; }
-      .divider { border-color:#33264F !important; }
-      .code { background:#120B22 !important; color:#F4EEFF !important; }
+      .page { background:#1B1724 !important; }
+      .card { background:#26202F !important; }
+      .text, .h1 { color:#F4EAD6 !important; }
+      .muted { color:#C9BFAE !important; }
+      .muted a { color:#F4EAD6 !important; }
+      .divider { border-color:#4A4157 !important; }
     }
   </style>
 </head>
@@ -121,18 +122,22 @@ function layout({ title, preheader, emoji, heading, intro, action, footnote }) {
 
           <!-- Header band -->
           <tr>
-            <td align="center" bgcolor="${BRAND.purple}"
-                style="background:${BRAND.purple}; background-image:${GRADIENT}; border-radius:28px 28px 0 0; padding:36px 24px 30px;">
-              <div style="font-family:${FONT}; font-size:28px; font-weight:800; letter-spacing:-0.5px; color:#ffffff;">ASKLY</div>
-              <div style="font-family:${FONT}; font-size:13px; font-weight:600; color:rgba(255,255,255,0.85); margin-top:4px;">Ask anything. Say anything.</div>
-              <div style="font-size:44px; line-height:44px; margin-top:22px;">${emoji}</div>
+            <td align="center" bgcolor="${BRAND.lilac}"
+                style="background:${BRAND.lilac}; border:3px solid ${BRAND.ink}; border-right-width:7px; border-bottom:0; border-radius:20px 20px 0 0; padding:32px 24px 28px;">
+              <table role="presentation" border="0" cellpadding="0" cellspacing="0" align="center">
+                <tr>
+                  <td bgcolor="${BRAND.ink}" style="background:${BRAND.ink}; border-radius:8px; padding:6px 14px; font-family:${FONT}; font-size:24px; font-weight:900; letter-spacing:0.5px; color:${BRAND.page};">ASKLY</td>
+                </tr>
+              </table>
+              <div style="font-family:${FONT}; font-size:13px; font-weight:800; text-transform:uppercase; letter-spacing:1px; color:${BRAND.ink}; margin-top:10px;">Ask anything. Say anything.</div>
+              <div style="font-size:44px; line-height:44px; margin-top:20px;">${emoji}</div>
             </td>
           </tr>
 
           <!-- Body card -->
           <tr>
-            <td class="card px" bgcolor="#ffffff" style="background:#ffffff; border-radius:0 0 28px 28px; padding:36px 48px 40px;">
-              <h1 class="h1" style="margin:0 0 14px; font-family:${FONT}; font-size:28px; line-height:34px; font-weight:800; color:${BRAND.ink}; text-align:center;">
+            <td class="card px" bgcolor="#ffffff" style="background:#ffffff; ${BOX()} border-radius:0 0 20px 20px; padding:36px 48px 40px;">
+              <h1 class="h1" style="margin:0 0 14px; font-family:${FONT}; font-size:28px; line-height:34px; font-weight:900; text-transform:uppercase; color:${BRAND.ink}; text-align:center;">
                 ${heading}
               </h1>
               <p class="text" style="margin:0; font-family:${FONT}; font-size:16px; line-height:25px; color:${BRAND.ink}; text-align:center;">
@@ -142,7 +147,7 @@ function layout({ title, preheader, emoji, heading, intro, action, footnote }) {
               ${
                 footnote
                   ? `<table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" style="margin-top:32px;">
-                <tr><td class="divider" style="border-top:1px solid ${BRAND.line}; padding-top:20px;">
+                <tr><td class="divider" style="border-top:3px dashed ${BRAND.ink}; padding-top:20px;">
                   <p class="muted" style="margin:0; font-family:${FONT}; font-size:13px; line-height:20px; color:${BRAND.muted};">${footnote}</p>
                 </td></tr>
               </table>`
@@ -156,7 +161,7 @@ function layout({ title, preheader, emoji, heading, intro, action, footnote }) {
             <td align="center" style="padding:24px 24px 0;">
               <p class="muted" style="margin:0; font-family:${FONT}; font-size:12px; line-height:18px; color:${BRAND.muted};">
                 You're receiving this because of activity on your ASKLY account.<br>
-                <a href="{{ .SiteURL }}" style="color:${BRAND.purple}; font-weight:600;">Open ASKLY</a>
+                <a href="{{ .SiteURL }}" style="color:${BRAND.ink}; font-weight:800; text-decoration:underline;">Open ASKLY</a>
               </p>
             </td>
           </tr>

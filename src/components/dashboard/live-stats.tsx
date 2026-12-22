@@ -10,20 +10,20 @@ export function LiveStats({ total, unread, answered }: { total: number; unread: 
   useNewMessages(() => setLiveTotal((n) => n + 1));
 
   const stats = [
-    { label: "Messages", value: liveTotal, icon: InboxIcon },
-    { label: "Unread", value: live.unread ?? unread, icon: MailOpenIcon, highlight: true },
-    { label: "Answered", value: answered, icon: MessageSquareReplyIcon },
+    { label: "Messages", value: liveTotal, icon: InboxIcon, color: "bg-secondary" },
+    { label: "Unread", value: live.unread ?? unread, icon: MailOpenIcon, color: "bg-blush" },
+    { label: "Answered", value: answered, icon: MessageSquareReplyIcon, color: "bg-mint" },
   ];
 
   return (
     <div className="grid grid-cols-3 gap-3">
       {stats.map((s) => (
-        <div key={s.label} className="rounded-3xl border bg-card p-4 shadow-soft sm:p-5">
-          <s.icon className={s.highlight && s.value ? "size-5 text-primary" : "size-5 text-muted-foreground"} />
-          <p className="mt-3 font-display text-2xl font-bold tabular-nums sm:text-3xl" aria-live="polite">
+        <div key={s.label} className={`rounded-2xl border-2 border-[#111] p-4 text-[#111] shadow-nb sm:p-5 ${s.color}`}>
+          <s.icon className="size-5" />
+          <p className="mt-3 font-display text-2xl tabular-nums sm:text-3xl" aria-live="polite">
             {s.value}
           </p>
-          <p className="text-xs text-muted-foreground sm:text-sm">{s.label}</p>
+          <p className="text-xs font-bold sm:text-sm">{s.label}</p>
         </div>
       ))}
     </div>

@@ -66,12 +66,12 @@ export function SendMessageForm({ username, displayName, allowAnonymous, allowId
 
   if (status === "sent") {
     return (
-      <div className="animate-pop space-y-5 rounded-3xl border bg-card p-8 text-center shadow-soft" role="status">
-        <span className="mx-auto grid size-16 place-items-center rounded-full bg-success/15 text-success">
+      <div className="animate-pop space-y-5 rounded-2xl border-2 bg-card p-8 text-center shadow-nb-lg" role="status">
+        <span className="mx-auto grid size-16 place-items-center rounded-full border-2 border-[#111] bg-mint text-[#111] shadow-nb-sm">
           <CheckIcon className="size-8" strokeWidth={3} />
         </span>
         <div>
-          <h2 className="font-display text-2xl font-bold">Sent!</h2>
+          <h2 className="font-display text-2xl uppercase">Sent!</h2>
           <p className="mt-1 text-sm text-muted-foreground">
             {mode === "anonymous"
               ? `Your message is on its way to ${displayName}. They won't see who sent it.`
@@ -79,11 +79,11 @@ export function SendMessageForm({ username, displayName, allowAnonymous, allowId
           </p>
         </div>
         <div className="flex flex-col gap-2 sm:flex-row sm:justify-center">
-          <Button variant="outline" className="rounded-full" onClick={() => setStatus("idle")}>
+          <Button variant="outline" onClick={() => setStatus("idle")}>
             Send another
           </Button>
           {viewer.state !== "signed-in" ? (
-            <Button asChild className="rounded-full shadow-glow">
+            <Button asChild>
               <Link href="/signup">
                 Get your own messages <ArrowRightIcon />
               </Link>
@@ -97,7 +97,7 @@ export function SendMessageForm({ username, displayName, allowAnonymous, allowId
   return (
     <form onSubmit={submit} className="space-y-4" noValidate>
       {allowAnonymous && allowIdentified ? (
-        <div role="radiogroup" aria-label="How to send" className="grid grid-cols-2 gap-1 rounded-2xl bg-muted p-1">
+        <div role="radiogroup" aria-label="How to send" className="grid grid-cols-2 gap-3">
           {(
             [
               { value: "anonymous", label: "Anonymous", icon: VenetianMaskIcon },
@@ -111,8 +111,10 @@ export function SendMessageForm({ username, displayName, allowAnonymous, allowId
               aria-checked={mode === opt.value}
               onClick={() => setMode(opt.value)}
               className={cn(
-                "flex items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-medium transition-all",
-                mode === opt.value ? "bg-card text-primary shadow-sm" : "text-muted-foreground hover:text-foreground",
+                "flex min-h-12 items-center justify-center gap-2 rounded-xl border-2 border-border text-sm font-bold transition-[transform,box-shadow]",
+                mode === opt.value
+                  ? "bg-secondary text-[#111] shadow-nb-sm"
+                  : "bg-card text-foreground hover:translate-x-px hover:translate-y-px",
               )}
             >
               <opt.icon className="size-4" /> {opt.label}
@@ -125,7 +127,7 @@ export function SendMessageForm({ username, displayName, allowAnonymous, allowId
         </p>
       )}
 
-      <div className="relative overflow-hidden rounded-3xl border-2 border-primary/20 bg-card shadow-soft transition-colors focus-within:border-primary/60">
+      <div className="relative overflow-hidden rounded-2xl border-2 border-border bg-card shadow-nb-lg">
         <label htmlFor="message" className="sr-only">
           Your message
         </label>
@@ -136,10 +138,10 @@ export function SendMessageForm({ username, displayName, allowAnonymous, allowId
           maxLength={LIMITS.messageMax}
           rows={5}
           placeholder={mode === "anonymous" ? "Send me an anonymous message…" : "Say something…"}
-          className="min-h-36 resize-none border-0 bg-transparent px-5 pt-5 pb-9 text-base shadow-none focus-visible:ring-0 dark:bg-transparent"
+          className="min-h-36 resize-none rounded-none border-0 bg-transparent px-5 pt-5 pb-9 text-lg font-medium shadow-none focus-visible:translate-0 focus-visible:shadow-none"
           required
         />
-        <span className={cn("absolute right-4 bottom-3 text-xs tabular-nums text-muted-foreground", remaining < 40 && "text-destructive")}>
+        <span className={cn("absolute right-4 bottom-3 text-xs font-bold tabular-nums text-muted-foreground", remaining < 40 && "text-destructive")}>
           {remaining}
         </span>
       </div>
@@ -155,27 +157,27 @@ export function SendMessageForm({ username, displayName, allowAnonymous, allowId
       {mode === "anonymous" ? <Turnstile siteKey={turnstileSiteKey} onToken={setCaptchaToken} resetKey={captchaReset} /> : null}
 
       {error ? (
-        <p role="alert" className="rounded-xl border border-destructive/30 bg-destructive/8 px-3.5 py-2.5 text-sm text-destructive">
+        <p role="alert" className="rounded-xl border-2 border-[#111] bg-[#ffb4a8] px-3.5 py-2.5 text-sm font-bold text-[#111]">
           {error}
         </p>
       ) : null}
 
       {needsLogin ? (
-        <Button asChild className="h-12 w-full rounded-2xl text-base shadow-glow">
+        <Button asChild className="h-14 w-full text-base shadow-nb">
           <Link href={`/login?next=${encodeURIComponent(`/u/${username}`)}`}>Log in to send with your name</Link>
         </Button>
       ) : (
         <Button
           type="submit"
           disabled={!content.trim() || status === "sending" || viewer.state === "loading" || needsCaptcha}
-          className="h-12 w-full rounded-2xl text-base shadow-glow"
+          className="h-14 w-full border-border bg-foreground font-display text-lg text-background uppercase shadow-[4px_4px_0_var(--primary)] hover:shadow-[2px_2px_0_var(--primary)]"
         >
           {status === "sending" ? <Loader2Icon className="size-4 animate-spin" /> : <SendIcon className="size-4" />}
           Send {mode === "anonymous" ? "anonymously" : "with my name"}
         </Button>
       )}
 
-      <p className="text-center text-[11px] leading-relaxed text-muted-foreground">
+      <p className="text-center text-xs leading-relaxed font-medium text-muted-foreground">
         {mode === "anonymous"
           ? `${displayName} won't see who you are. To prevent abuse, ASKLY keeps limited hashed technical data for 30 days, so anonymous isn't untraceable. Be kind.`
           : `${displayName} will see your name and profile.`}

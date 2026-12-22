@@ -1,18 +1,12 @@
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 
-const GRADIENTS = [
-  "from-violet-500 to-fuchsia-500",
-  "from-purple-500 to-indigo-500",
-  "from-fuchsia-500 to-pink-500",
-  "from-indigo-500 to-violet-400",
-  "from-violet-600 to-purple-400",
-];
+const COLORS = ["bg-primary", "bg-secondary", "bg-blush", "bg-mint"];
 
 function pick(seed: string) {
   let hash = 0;
   for (const ch of seed) hash = (hash * 31 + ch.charCodeAt(0)) | 0;
-  return GRADIENTS[Math.abs(hash) % GRADIENTS.length];
+  return COLORS[Math.abs(hash) % COLORS.length];
 }
 
 export function UserAvatar({
@@ -34,7 +28,7 @@ export function UserAvatar({
   return (
     <Avatar className={cn("size-10", className)}>
       {src ? <AvatarImage src={src} alt="" className="object-cover" /> : null}
-      <AvatarFallback className={cn("bg-linear-to-br font-semibold text-white", pick(name))}>
+      <AvatarFallback className={cn("font-display text-[#111]", pick(name))}>
         {initials || "?"}
       </AvatarFallback>
     </Avatar>

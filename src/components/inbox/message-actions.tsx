@@ -140,8 +140,8 @@ export function ReportDialog({
               aria-checked={reason === value}
               onClick={() => setReason(value)}
               className={cn(
-                "rounded-xl border px-3 py-2.5 text-left text-sm transition-colors",
-                reason === value ? "border-primary bg-primary/8 font-medium text-primary" : "hover:bg-muted",
+                "rounded-xl border-2 px-3 py-2.5 text-left text-sm transition-colors",
+                reason === value ? "border-border bg-secondary font-bold text-[#111] shadow-nb-sm" : "border-border font-medium hover:bg-muted",
               )}
             >
               {REPORT_REASON_LABELS[value]}
@@ -161,7 +161,7 @@ export function ReportDialog({
           />
         </div>
 
-        <label className="flex items-center justify-between gap-3 rounded-xl border px-3 py-2.5">
+        <label className="flex items-center justify-between gap-3 rounded-xl border-2 px-3 py-2.5">
           <span className="text-sm">
             <span className="font-medium">Also block this sender</span>
             <span className="block text-xs text-muted-foreground">They won&apos;t be told.</span>

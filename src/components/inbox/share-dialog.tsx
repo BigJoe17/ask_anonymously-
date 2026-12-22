@@ -48,7 +48,7 @@ export function ShareDialog({ message, username, showAnswers, open, onOpenChange
           <DialogDescription>Post it to your story or send it to friends. It never shows who sent the message.</DialogDescription>
         </DialogHeader>
 
-        <div className="relative mx-auto aspect-9/16 w-full max-w-52 overflow-hidden rounded-2xl border bg-muted shadow-soft">
+        <div className="relative mx-auto aspect-9/16 w-full max-w-52 overflow-hidden rounded-2xl border-2 bg-muted shadow-soft">
           {/* A plain <img>: the source is a private, uncached API route, not a static asset. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
@@ -74,7 +74,7 @@ export function ShareDialog({ message, username, showAnswers, open, onOpenChange
         </div>
 
         {hasReply ? (
-          <label className="flex items-center justify-between gap-3 rounded-2xl border px-3.5 py-2.5">
+          <label className="flex items-center justify-between gap-3 rounded-2xl border-2 px-3.5 py-2.5">
             <span className="text-sm font-medium">Include my answer</span>
             <Switch checked={includeAnswer} onCheckedChange={setIncludeAnswer} aria-label="Include my answer" />
           </label>

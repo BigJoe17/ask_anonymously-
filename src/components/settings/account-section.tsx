@@ -62,7 +62,7 @@ export function AccountSection({
       </div>
 
       <form action={emailAction} className="space-y-3" noValidate>
-        <p className="text-sm font-semibold">Change email</p>
+        <p className="text-sm font-bold">Change email</p>
         {emailState.error ? <FormAlert>{emailState.error}</FormAlert> : null}
         {emailState.success ? <FormAlert tone="success">{emailState.success}</FormAlert> : null}
         <Field
@@ -81,7 +81,7 @@ export function AccountSection({
       <Separator />
 
       <form action={action} className="space-y-3" noValidate>
-        <p className="text-sm font-semibold">Change password</p>
+        <p className="text-sm font-bold">Change password</p>
         {state.error ? <FormAlert>{state.error}</FormAlert> : null}
         {state.success ? <FormAlert tone="success">{state.success}</FormAlert> : null}
         <div className="grid gap-3 sm:grid-cols-2">
@@ -95,12 +95,12 @@ export function AccountSection({
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <form action={signOut}>
-          <Button type="submit" variant="outline" className="rounded-full">Log out</Button>
+          <Button type="submit" variant="outline">Log out</Button>
         </form>
 
         <AlertDialog>
           <AlertDialogTrigger asChild>
-            <Button variant="destructive" className="rounded-full">Delete account</Button>
+            <Button variant="destructive">Delete account</Button>
           </AlertDialogTrigger>
           <AlertDialogContent>
             <AlertDialogHeader>
@@ -111,7 +111,7 @@ export function AccountSection({
             </AlertDialogHeader>
             <div className="space-y-1.5">
               <Label htmlFor="confirm-username">
-                Type <span className="font-mono font-semibold">{username}</span> to confirm
+                Type <span className="font-mono font-bold">{username}</span> to confirm
               </Label>
               <Input id="confirm-username" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="off" className="rounded-xl" />
             </div>

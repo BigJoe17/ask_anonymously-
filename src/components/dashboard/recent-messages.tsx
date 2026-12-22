@@ -25,16 +25,16 @@ export function RecentMessages({ initial }: { initial: InboxMessage[] }) {
   return (
     <section className="space-y-3">
       <div className="flex items-center justify-between">
-        <h2 className="text-lg font-semibold">Recent messages</h2>
-        <Button asChild variant="ghost" size="sm" className="rounded-full">
+        <h2 className="text-lg">Recent messages</h2>
+        <Button asChild variant="ghost" size="sm">
           <Link href="/inbox">
             Open inbox <ArrowRightIcon />
           </Link>
         </Button>
       </div>
       {messages.length === 0 ? (
-        <div className="rounded-3xl border border-dashed bg-card/60 px-6 py-10 text-center">
-          <SparklesIcon className="mx-auto size-7 text-primary" />
+        <div className="rounded-2xl border-2 border-dashed bg-card/60 px-6 py-10 text-center">
+          <SparklesIcon className="mx-auto size-7 text-foreground" />
           <p className="mt-3 font-medium">No messages yet</p>
           <p className="mt-1 text-sm text-muted-foreground">Share your link above. New messages pop in here live.</p>
         </div>

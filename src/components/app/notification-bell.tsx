@@ -61,7 +61,7 @@ export function NotificationBell() {
         <Button variant="ghost" size="icon" className="relative rounded-full" aria-label="Notifications">
           <BellIcon className="size-[18px]" />
           {unreadNotifications ? (
-            <span className="absolute top-1.5 right-1.5 size-2 rounded-full bg-blush ring-2 ring-background" />
+            <span className="absolute top-1.5 right-1.5 size-2 rounded-full border-2 border-[#111] bg-blush" />
           ) : null}
         </Button>
       </DropdownMenuTrigger>
@@ -90,14 +90,14 @@ export function NotificationBell() {
                 <Link href={copy.href} className="items-start gap-3 py-2">
                   <span
                     className={cn(
-                      "mt-0.5 grid size-8 shrink-0 place-items-center rounded-full",
-                      n.isRead ? "bg-muted text-muted-foreground" : "bg-primary/12 text-primary",
+                      "mt-0.5 grid size-8 shrink-0 place-items-center rounded-full border-2 border-border",
+                      n.isRead ? "bg-muted text-muted-foreground" : "border-[#111] bg-primary text-[#111]",
                     )}
                   >
                     <copy.icon className="size-4" />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className={cn("block text-sm", !n.isRead && "font-semibold")}>{copy.title}</span>
+                    <span className={cn("block text-sm", !n.isRead && "font-bold")}>{copy.title}</span>
                     <span className="block text-xs text-muted-foreground">{timeAgo(n.createdAt)}</span>
                   </span>
                 </Link>

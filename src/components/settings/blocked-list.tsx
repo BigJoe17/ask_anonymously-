@@ -33,7 +33,7 @@ export function BlockedList() {
   return (
     <ul className="space-y-2">
       {blocks.map((b) => (
-        <li key={b.id} className="flex items-center gap-3 rounded-2xl border px-3.5 py-2.5">
+        <li key={b.id} className="flex items-center gap-3 rounded-2xl border-2 px-3.5 py-2.5">
           <BanIcon className="size-4 shrink-0 text-muted-foreground" />
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-medium">{b.label || (b.isAccount ? "Account" : "Anonymous sender")}</p>

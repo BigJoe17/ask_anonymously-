@@ -19,15 +19,15 @@ export function MessageCard({
   return (
     <article
       className={cn(
-        "group relative rounded-3xl border bg-card p-4 transition-all hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-soft sm:p-5",
-        !message.isRead && "border-primary/25 bg-linear-to-br from-card to-primary/5",
+        "nb-press group relative rounded-2xl border-2 bg-card p-4 shadow-nb sm:p-5",
+        !message.isRead && "bg-secondary text-[#111]",
         isNew && "animate-pop",
       )}
     >
       <button
         type="button"
         onClick={() => onOpen(message)}
-        className="absolute inset-0 z-0 rounded-3xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+        className="absolute inset-0 z-0 rounded-2xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
         aria-label={`Open message${message.isRead ? "" : " (unread)"}`}
       />
       <div className="pointer-events-none relative z-10 flex items-start justify-between gap-3">
@@ -36,24 +36,24 @@ export function MessageCard({
         </div>
         <div className="flex items-center gap-2">
           {!message.isRead ? (
-            <Badge className="rounded-full bg-primary px-2 text-[10px] font-bold tracking-wide uppercase">New</Badge>
+            <Badge className="rounded-full border-[#111] bg-blush px-2 text-[10px] tracking-wide text-[#111] uppercase">New</Badge>
           ) : null}
-          <time dateTime={message.createdAt} suppressHydrationWarning className="text-xs whitespace-nowrap text-muted-foreground">
+          <time dateTime={message.createdAt} suppressHydrationWarning className={cn("text-xs font-bold whitespace-nowrap", message.isRead ? "text-muted-foreground" : "text-[#111]/70")}>
             {timeAgo(message.createdAt)}
           </time>
         </div>
       </div>
       <p
         className={cn(
-          "pointer-events-none relative z-10 mt-3 line-clamp-4 text-[15px] leading-relaxed break-words whitespace-pre-line",
-          !message.isRead && "font-medium",
+          "pointer-events-none relative z-10 mt-3 line-clamp-4 text-base leading-relaxed font-medium break-words whitespace-pre-line",
+          !message.isRead && "font-bold",
         )}
       >
         {message.content}
       </p>
       {message.reply ? (
-        <div className="pointer-events-none relative z-10 mt-3 flex gap-2 rounded-2xl bg-muted/70 px-3 py-2 text-sm text-muted-foreground">
-          <CornerDownRightIcon className="mt-0.5 size-4 shrink-0 text-primary" />
+        <div className="pointer-events-none relative z-10 mt-3 flex gap-2 rounded-xl border-t-2 border-dashed border-current/40 px-1 pt-3 text-sm font-medium">
+          <CornerDownRightIcon className="mt-0.5 size-4 shrink-0 text-foreground" />
           <p className="line-clamp-2 flex-1">{message.reply.content}</p>
           {message.reply.isPublic ? (
             <GlobeIcon className="mt-0.5 size-3.5 shrink-0" aria-label="Public answer" />
@@ -68,7 +68,7 @@ export function MessageCard({
 
 export function MessageCardSkeleton() {
   return (
-    <div className="rounded-3xl border bg-card p-5" aria-hidden>
+    <div className="rounded-2xl border-2 bg-card p-5" aria-hidden>
       <div className="flex items-center gap-2.5">
         <div className="size-8 animate-pulse rounded-full bg-muted" />
         <div className="space-y-1.5">

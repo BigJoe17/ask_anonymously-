@@ -41,29 +41,28 @@ export function ShareLinkCard({ url, username, qr }: { url: string; username: st
   };
 
   return (
-    <section className="bg-askly relative overflow-hidden rounded-3xl p-6 text-white shadow-glow sm:p-7">
-      <div className="pointer-events-none absolute -top-16 -right-16 size-56 rounded-full bg-white/15 blur-3xl" />
+    <section className="bg-askly relative overflow-hidden rounded-2xl border-2 border-[#111] p-6 text-[#111] shadow-nb-lg sm:p-7">
       <div className="relative flex items-start gap-5">
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-medium text-white/80">Your ASKLY link</p>
-          <p className="mt-1 truncate font-display text-3xl font-bold sm:text-4xl">@{username}</p>
+          <p className="text-xs font-bold tracking-wider uppercase">Your ASKLY link</p>
+          <p className="mt-1 truncate font-display text-3xl sm:text-4xl">@{username}</p>
           {/* The full link, compact: the domain truncates first so /u/username always shows. */}
           <button
             type="button"
             onClick={copy}
             title={`Copy ${url}`}
-            className="mt-2.5 flex max-w-full items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5 text-xs font-medium text-white/85 transition-colors outline-none hover:bg-white/25 focus-visible:ring-3 focus-visible:ring-white/50 sm:text-sm"
+            className="nb-press mt-3 flex max-w-full items-center gap-1.5 rounded-full border-2 border-[#111] bg-white px-3 py-1.5 text-xs font-bold shadow-nb-sm outline-none focus-visible:ring-3 focus-visible:ring-[#111]/40 sm:text-sm"
           >
             {copied ? <CheckIcon className="size-3.5 shrink-0" /> : <LinkIcon className="size-3.5 shrink-0" />}
-            <span className="min-w-0 truncate">{host}</span>
-            <span className="shrink-0 text-white">{path}</span>
+            <span className="min-w-0 truncate text-[#111]/60">{host}</span>
+            <span className="shrink-0">{path}</span>
           </button>
-          <p className="mt-3 text-sm text-white/80">Share it anywhere. Every message lands privately in your inbox.</p>
+          <p className="mt-3 text-sm font-medium">Share it anywhere. Every message lands privately in your inbox.</p>
         </div>
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="hidden shrink-0 rounded-2xl bg-white p-2 shadow-lg transition-transform outline-none hover:scale-105 focus-visible:ring-3 focus-visible:ring-white/60 sm:block"
+          className="nb-press hidden shrink-0 rounded-xl border-2 border-[#111] bg-white p-2 shadow-nb outline-none focus-visible:ring-3 focus-visible:ring-[#111]/40 sm:block"
           aria-label="Show QR code"
         >
           {/* eslint-disable-next-line @next/next/no-img-element -- inline data URL */}
@@ -72,19 +71,20 @@ export function ShareLinkCard({ url, username, qr }: { url: string; username: st
       </div>
 
       <div className="relative mt-5 flex flex-wrap gap-2">
-        <Button onClick={copy} variant="secondary" className="rounded-full text-primary">
+        <Button onClick={copy} variant="secondary" className="border-[#111]">
           {copied ? <CheckIcon /> : <CopyIcon />} {copied ? "Copied" : "Copy link"}
         </Button>
-        <Button onClick={() => setOpen(true)} className="rounded-full border-white/30 bg-white/15 text-white hover:bg-white/25">
+        <Button onClick={() => setOpen(true)} className="border-[#111] bg-[#111] text-[#fff4e0] shadow-none hover:bg-[#111]">
           <Share2Icon /> Share
         </Button>
         <Button
           onClick={() => setOpen(true)}
-          className="rounded-full border-white/30 bg-white/15 text-white hover:bg-white/25 sm:hidden"
+          variant="outline"
+          className="border-[#111] bg-white text-[#111] sm:hidden"
         >
           <QrCodeIcon /> QR
         </Button>
-        <Button asChild variant="ghost" className="rounded-full text-white hover:bg-white/15 hover:text-white">
+        <Button asChild variant="outline" className="border-[#111] bg-white text-[#111]">
           <Link href={`/u/${username}`} target="_blank">
             <ExternalLinkIcon /> Preview
           </Link>
@@ -118,7 +118,7 @@ function ShareProfileDialog({
         width: 1200,
         margin: 2,
         errorCorrectionLevel: "M",
-        color: { dark: "#1E1433", light: "#FFFFFF" },
+        color: { dark: "#111111", light: "#FFFFFF" },
       });
       const a = document.createElement("a");
       a.href = dataUrl;
@@ -142,7 +142,7 @@ function ShareProfileDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="relative mx-auto aspect-9/16 w-full max-w-52 overflow-hidden rounded-2xl border bg-muted shadow-soft">
+        <div className="relative mx-auto aspect-9/16 w-full max-w-52 overflow-hidden rounded-2xl border-2 bg-muted shadow-soft">
           {/* eslint-disable-next-line @next/next/no-img-element -- private, uncached API image */}
           <img
             src="/api/profile/card"
@@ -167,7 +167,7 @@ function ShareProfileDialog({
 
         <ShareButtons url={url} text={SHARE_TEXT} image={{ src: "/api/profile/card", fileName: `askly-${username}.png` }} />
 
-        <Button variant="outline" onClick={downloadQr} disabled={downloading} className="rounded-xl">
+        <Button variant="outline" onClick={downloadQr} disabled={downloading}>
           {downloading ? <Loader2Icon className="animate-spin" /> : <QrCodeIcon />} Download QR code only
         </Button>
       </DialogContent>

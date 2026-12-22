@@ -10,12 +10,12 @@ export function SenderLabel({ message, size = "md" }: { message: InboxMessage; s
   if (message.senderMode === "anonymous") {
     return (
       <div className="flex items-center gap-2.5">
-        <span className={cn("bg-askly grid shrink-0 place-items-center rounded-full text-white", avatar)}>
+        <span className={cn("grid shrink-0 place-items-center rounded-full border-2 border-[#111] bg-primary text-[#111]", avatar)}>
           <VenetianMaskIcon className={size === "sm" ? "size-4" : "size-5"} />
         </span>
         <div className="leading-tight">
-          <p className="text-sm font-semibold">Anonymous</p>
-          <p className="text-xs text-muted-foreground">Sender hidden</p>
+          <p className="text-sm font-bold">Anonymous</p>
+          <p className="text-xs font-medium opacity-70">Sender hidden</p>
         </div>
       </div>
     );
@@ -26,7 +26,7 @@ export function SenderLabel({ message, size = "md" }: { message: InboxMessage; s
       <div className="flex items-center gap-2.5">
         <UserAvatar name="?" className={avatar} />
         <div className="leading-tight">
-          <p className="text-sm font-semibold">Deleted account</p>
+          <p className="text-sm font-bold">Deleted account</p>
           <p className="text-xs text-muted-foreground">Identified sender</p>
         </div>
       </div>
@@ -37,11 +37,11 @@ export function SenderLabel({ message, size = "md" }: { message: InboxMessage; s
     <div className="flex items-center gap-2.5">
       <UserAvatar name={message.sender.displayName || message.sender.username} src={message.sender.avatarUrl} className={avatar} />
       <div className="leading-tight">
-        <p className="text-sm font-semibold">{message.sender.displayName || message.sender.username}</p>
+        <p className="text-sm font-bold">{message.sender.displayName || message.sender.username}</p>
         <Link
           href={`/u/${message.sender.username}`}
           onClick={(e) => e.stopPropagation()}
-          className="text-xs text-primary hover:underline"
+          className="text-xs text-foreground hover:underline"
         >
           @{message.sender.username}
         </Link>

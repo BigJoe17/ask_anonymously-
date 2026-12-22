@@ -29,9 +29,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default function AnswerPage({ params }: Props) {
   return (
     <div className="bg-aurora flex min-h-dvh flex-col">
-      <header className="mx-auto flex h-16 w-full max-w-xl items-center justify-between px-4">
+      <header className="border-b-2 border-border bg-card">
+        <div className="mx-auto flex h-16 w-full max-w-xl items-center justify-between px-4">
         <Logo />
         <ThemeToggle />
+        </div>
       </header>
       <main className="mx-auto w-full max-w-xl flex-1 px-4 pb-16">
         <Suspense fallback={<AnswerSkeleton />}>
@@ -50,29 +52,29 @@ async function Answer({ params }: Props) {
     <div className="animate-pop space-y-6 pt-4">
       <Link
         href={`/u/${answer.username}`}
-        className="mx-auto flex w-fit items-center gap-3 rounded-full py-1 pr-4 pl-1 transition-colors hover:bg-card/80"
+        className="nb-press mx-auto flex w-fit items-center gap-3 rounded-full border-2 border-border bg-card py-1 pr-4 pl-1 shadow-nb-sm"
       >
         <UserAvatar name={answer.displayName} src={answer.avatarUrl} className="size-10" />
         <span className="text-left leading-tight">
-          <span className="block font-semibold">{answer.displayName}</span>
-          <span className="block text-sm text-primary">@{answer.username}</span>
+          <span className="block font-bold">{answer.displayName}</span>
+          <span className="block text-sm text-foreground">@{answer.username}</span>
         </span>
       </Link>
 
-      <article className="overflow-hidden rounded-3xl border bg-card shadow-soft">
-        <p className="bg-askly px-6 py-8 text-center text-xl leading-snug font-semibold text-white break-words whitespace-pre-line sm:text-2xl">
+      <article className="overflow-hidden rounded-2xl border-2 bg-card shadow-nb-lg">
+        <p className="bg-askly border-b-2 border-[#111] px-6 py-8 text-center font-display text-xl leading-snug break-words whitespace-pre-line sm:text-2xl">
           {answer.question}
         </p>
         <div className="space-y-3 px-6 py-5">
-          <p className="text-[15px] leading-relaxed break-words whitespace-pre-line">{answer.answer}</p>
-          <time dateTime={answer.answeredAt} className="block text-xs text-muted-foreground">
+          <p className="text-lg leading-relaxed font-bold break-words whitespace-pre-line">{answer.answer}</p>
+          <time dateTime={answer.answeredAt} className="block text-xs font-medium text-muted-foreground">
             Answered {formatDateTime(answer.answeredAt)}
           </time>
         </div>
       </article>
 
       <div className="flex flex-col items-center gap-2">
-        <Button asChild size="lg" className="w-full rounded-2xl shadow-glow sm:w-auto">
+        <Button asChild size="lg" className="h-14 w-full shadow-nb sm:w-auto">
           <Link href={`/u/${answer.username}`}>
             <MessageCircleHeartIcon /> Send @{answer.username} a message
           </Link>
@@ -89,7 +91,7 @@ function AnswerSkeleton() {
   return (
     <div className="space-y-6 pt-4" aria-busy="true">
       <Skeleton className="mx-auto h-12 w-48 rounded-full" />
-      <Skeleton className="h-56 w-full rounded-3xl" />
+      <Skeleton className="h-56 w-full rounded-2xl" />
       <Skeleton className="mx-auto h-12 w-64 rounded-2xl" />
     </div>
   );

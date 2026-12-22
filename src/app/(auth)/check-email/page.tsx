@@ -9,7 +9,7 @@ export default function CheckEmailPage() {
   return (
     <AuthCard title="Check your email">
       <div className="space-y-4 text-center">
-        <span className="mx-auto grid size-16 place-items-center rounded-full bg-primary/10 text-primary">
+        <span className="mx-auto grid size-16 place-items-center rounded-full bg-primary text-[#111]">
           <MailCheckIcon className="size-8" />
         </span>
         <p className="text-sm text-muted-foreground">
@@ -17,7 +17,7 @@ export default function CheckEmailPage() {
         </p>
         <p className="text-xs text-muted-foreground">
           Didn&apos;t get it? Check your spam folder, or{" "}
-          <Link href="/signup" className="font-medium text-primary hover:underline">
+          <Link href="/signup" className="font-medium text-foreground hover:underline">
             try again
           </Link>
           .

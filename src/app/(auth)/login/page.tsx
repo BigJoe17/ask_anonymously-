@@ -14,7 +14,7 @@ export default function LoginPage() {
       footer={
         <>
           New to ASKLY?{" "}
-          <Link href="/signup" className="font-semibold text-primary hover:underline">
+          <Link href="/signup" className="font-bold underline decoration-2 underline-offset-4 hover:decoration-primary">
             Create your link
           </Link>
         </>

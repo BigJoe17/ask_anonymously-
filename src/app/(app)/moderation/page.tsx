@@ -13,7 +13,7 @@ export default function ModerationPage() {
   return (
     <>
       <PageHeader title="Moderation" description="Open reports, oldest first. Reporter identities are not shown." />
-      <Suspense fallback={<Skeleton className="h-64 w-full rounded-3xl" />}>
+      <Suspense fallback={<Skeleton className="h-64 w-full rounded-2xl" />}>
         <Reports />
       </Suspense>
     </>

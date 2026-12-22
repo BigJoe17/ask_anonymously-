@@ -41,8 +41,8 @@ async function Dashboard() {
       <div className="flex items-center gap-4">
         <UserAvatar name={name} src={profile.avatar_url} className="size-14" />
         <div className="min-w-0">
-          <h1 className="font-display truncate text-2xl font-bold sm:text-3xl">Hey, {name} 👋</h1>
-          <p className="truncate text-sm text-muted-foreground">
+          <h1 className="font-display truncate text-2xl uppercase sm:text-3xl">Hey, {name}</h1>
+          <p className="truncate text-sm font-medium text-muted-foreground">
             @{profile.username}
             {profile.bio ? ` · ${profile.bio}` : ""}
           </p>
@@ -50,10 +50,10 @@ async function Dashboard() {
       </div>
 
       {!profile.accepting_messages ? (
-        <div className="flex items-center gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm">
-          <PauseCircleIcon className="size-5 shrink-0 text-amber-600 dark:text-amber-400" />
+        <div className="flex items-center gap-3 rounded-2xl border-2 border-[#111] bg-secondary px-4 py-3 text-sm font-medium text-[#111] shadow-nb">
+          <PauseCircleIcon className="size-5 shrink-0" />
           <p className="flex-1">Your inbox is paused, so nobody can send you messages right now.</p>
-          <Link href="/settings" className="font-semibold text-primary hover:underline">
+          <Link href="/settings" className="font-bold underline decoration-2 underline-offset-4">
             Resume
           </Link>
         </div>
@@ -63,13 +63,13 @@ async function Dashboard() {
       <LiveStats total={stats.total} unread={stats.unread} answered={stats.answered} />
 
       <div className="grid grid-cols-2 gap-3">
-        <Link href="/inbox" className="flex items-center gap-3 rounded-3xl border bg-card p-4 transition-colors hover:border-primary/30">
-          <span className="grid size-10 place-items-center rounded-2xl bg-primary/10 text-primary"><InboxIcon className="size-5" /></span>
-          <span className="font-medium">Inbox</span>
+        <Link href="/inbox" className="nb-press flex items-center gap-3 rounded-2xl border-2 bg-card p-4 shadow-nb">
+          <span className="grid size-10 place-items-center rounded-xl border-2 border-[#111] bg-primary text-[#111]"><InboxIcon className="size-5" /></span>
+          <span className="font-bold">Inbox</span>
         </Link>
-        <Link href="/settings" className="flex items-center gap-3 rounded-3xl border bg-card p-4 transition-colors hover:border-primary/30">
-          <span className="grid size-10 place-items-center rounded-2xl bg-primary/10 text-primary"><SettingsIcon className="size-5" /></span>
-          <span className="font-medium">Settings</span>
+        <Link href="/settings" className="nb-press flex items-center gap-3 rounded-2xl border-2 bg-card p-4 shadow-nb">
+          <span className="grid size-10 place-items-center rounded-xl border-2 border-[#111] bg-secondary text-[#111]"><SettingsIcon className="size-5" /></span>
+          <span className="font-bold">Settings</span>
         </Link>
       </div>
 
@@ -88,9 +88,9 @@ function DashboardSkeleton() {
           <Skeleton className="h-4 w-28" />
         </div>
       </div>
-      <Skeleton className="h-48 w-full rounded-3xl" />
+      <Skeleton className="h-48 w-full rounded-2xl" />
       <div className="grid grid-cols-3 gap-3">
-        {Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className="h-28 rounded-3xl" />)}
+        {Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className="h-28 rounded-2xl" />)}
       </div>
       <MessageCardSkeleton />
     </div>

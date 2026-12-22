@@ -15,6 +15,8 @@ import { usernameSchema } from "@/lib/validation/schemas";
 
 type Props = { params: Promise<{ username: string }> };
 
+const ANSWER_COLORS = ["bg-secondary", "bg-blush", "bg-primary", "bg-mint"] as const;
+
 async function resolveProfile(params: Props["params"]) {
   const parsed = usernameSchema.safeParse(decodeURIComponent((await params).username));
   if (!parsed.success) return null;
@@ -38,11 +40,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default function PublicProfilePage({ params }: Props) {
   return (
     <div className="bg-aurora flex min-h-dvh flex-col">
-      <header className="mx-auto flex h-16 w-full max-w-xl items-center justify-between px-4">
+      <header className="border-b-2 border-border bg-card">
+        <div className="mx-auto flex h-16 w-full max-w-xl items-center justify-between px-4">
         <Logo />
         <ThemeToggle />
+        </div>
       </header>
-      <main className="mx-auto w-full max-w-xl flex-1 px-4 pb-16">
+      <main className="mx-auto w-full max-w-xl flex-1 px-4 pt-4 pb-16">
         <Suspense fallback={<ProfileSkeleton />}>
           <Profile params={params} />
         </Suspense>
@@ -60,12 +64,12 @@ async function Profile({ params }: Props) {
   return (
     <div className="animate-pop space-y-8">
       <section className="flex flex-col items-center pt-4 text-center">
-        <div className="bg-askly rounded-full p-1 shadow-glow">
-          <UserAvatar name={profile.displayName} src={profile.avatarUrl} className="size-24 ring-4 ring-background" />
+        <div className="rounded-full shadow-nb-lg">
+          <UserAvatar name={profile.displayName} src={profile.avatarUrl} className="size-24 text-3xl" />
         </div>
-        <h1 className="font-display mt-4 text-3xl font-bold">{profile.displayName}</h1>
-        <p className="text-sm font-medium text-primary">@{profile.username}</p>
-        {profile.bio ? <p className="mt-3 max-w-sm text-sm text-muted-foreground whitespace-pre-line">{profile.bio}</p> : null}
+        <h1 className="font-display mt-5 text-3xl">{profile.displayName}</h1>
+        <p className="mt-1 rounded-full border-2 border-border bg-card px-3 py-0.5 text-sm font-bold">@{profile.username}</p>
+        {profile.bio ? <p className="mt-3 max-w-sm text-sm font-medium whitespace-pre-line text-muted-foreground">{profile.bio}</p> : null}
       </section>
 
       {canReceive ? (
@@ -77,25 +81,27 @@ async function Profile({ params }: Props) {
           turnstileSiteKey={getTurnstileSiteKey()}
         />
       ) : (
-        <div className="rounded-3xl border border-dashed bg-card/70 p-8 text-center">
+        <div className="rounded-2xl border-2 border-dashed bg-card p-8 text-center">
           <MessageCircleOffIcon className="mx-auto size-8 text-muted-foreground" />
-          <p className="mt-3 font-medium">{profile.displayName} isn&apos;t accepting messages right now</p>
+          <p className="mt-3 font-bold">{profile.displayName} isn&apos;t accepting messages right now</p>
           <p className="mt-1 text-sm text-muted-foreground">Check back later.</p>
         </div>
       )}
 
       {answers.length > 0 ? (
         <section className="space-y-3">
-          <h2 className="text-center text-sm font-semibold tracking-wide text-muted-foreground uppercase">Answers</h2>
-          <ul className="grid gap-3">
-            {answers.map((a) => (
+          <h2 className="font-display text-lg uppercase">Answers</h2>
+          <ul className="grid gap-4">
+            {answers.map((a, i) => (
               <li key={a.id}>
                 <Link
                   href={`/u/${profile.username}/a/${a.id}`}
-                  className="block overflow-hidden rounded-3xl border bg-card shadow-soft transition-all outline-none hover:-translate-y-0.5 hover:border-primary/30 focus-visible:ring-3 focus-visible:ring-ring/50"
+                  className="nb-press block overflow-hidden rounded-2xl border-2 bg-card shadow-nb outline-none focus-visible:ring-3 focus-visible:ring-ring/40"
                 >
-                  <p className="bg-askly px-5 py-4 font-medium text-white break-words whitespace-pre-line">{a.question}</p>
-                  <p className="px-5 py-4 text-sm break-words whitespace-pre-line">{a.answer}</p>
+                  <p className={`border-b-2 border-border px-5 py-4 font-bold break-words whitespace-pre-line text-[#111] ${ANSWER_COLORS[i % ANSWER_COLORS.length]}`}>
+                    {a.question}
+                  </p>
+                  <p className="px-5 py-4 text-[15px] font-medium break-words whitespace-pre-line">{a.answer}</p>
                 </Link>
               </li>
             ))}
@@ -121,7 +127,7 @@ function ProfileSkeleton() {
         <Skeleton className="h-4 w-24" />
       </div>
       <Skeleton className="h-12 w-full rounded-2xl" />
-      <Skeleton className="h-40 w-full rounded-3xl" />
+      <Skeleton className="h-40 w-full rounded-2xl" />
     </div>
   );
 }

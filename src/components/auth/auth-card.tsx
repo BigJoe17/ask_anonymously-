@@ -11,9 +11,9 @@ export function AuthCard({
 }) {
   return (
     <div className="space-y-5">
-      <div className="rounded-3xl border bg-card p-6 shadow-soft sm:p-8">
+      <div className="rounded-2xl border-2 bg-card p-6 shadow-nb-lg sm:p-8">
         <div className="mb-6 space-y-1.5">
-          <h1 className="font-display text-2xl font-bold">{title}</h1>
+          <h1 className="font-display text-2xl uppercase">{title}</h1>
           {description ? <p className="text-sm text-muted-foreground">{description}</p> : null}
         </div>
         {children}
@@ -32,7 +32,7 @@ export function FormSkeleton({ fields = 2 }: { fields?: number }) {
           <div className="h-11 rounded-xl bg-muted" />
         </div>
       ))}
-      <div className="h-11 rounded-xl bg-primary/30" />
+      <div className="h-11 rounded-xl bg-primary/40" />
     </div>
   );
 }

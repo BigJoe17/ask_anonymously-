@@ -14,7 +14,7 @@ export type QrOptions = {
  * browser. Error correction "M" survives screenshots and recompression on
  * stories while keeping the code scannable at small sizes.
  */
-export async function qrSvgDataUrl(text: string, { dark = "#1E1433", light = "#FFFFFF", margin = 1 }: QrOptions = {}) {
+export async function qrSvgDataUrl(text: string, { dark = "#111111", light = "#FFFFFF", margin = 1 }: QrOptions = {}) {
   const svg = await QRCode.toString(text, {
     type: "svg",
     errorCorrectionLevel: "M",

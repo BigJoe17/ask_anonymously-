@@ -46,7 +46,7 @@ describe("QR codes", () => {
     expect(dataUrl.startsWith("data:image/svg+xml;base64,")).toBe(true);
     const svg = Buffer.from(dataUrl.split(",")[1], "base64").toString();
     // Same modules as a fresh encode of the URL → the code points where it should.
-    const expected = await QRCode.toString(url, { type: "svg", errorCorrectionLevel: "M", margin: 1, color: { dark: "#1E1433", light: "#FFFFFF" } });
+    const expected = await QRCode.toString(url, { type: "svg", errorCorrectionLevel: "M", margin: 1, color: { dark: "#111111", light: "#FFFFFF" } });
     expect(svg).toBe(expected);
   });
 

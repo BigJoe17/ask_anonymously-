@@ -25,7 +25,7 @@ export function ResetPasswordForm() {
     return (
       <div className="space-y-4">
         <FormAlert tone="success">{state.success}</FormAlert>
-        <Button asChild className="h-11 w-full rounded-xl">
+        <Button asChild className="h-11 w-full">
           <Link href="/dashboard">Go to dashboard</Link>
         </Button>
       </div>
@@ -37,7 +37,7 @@ export function ResetPasswordForm() {
       {state.error ? (
         <FormAlert>
           {state.error}{" "}
-          <Link href="/forgot-password" className="font-semibold underline">
+          <Link href="/forgot-password" className="font-bold underline">
             Request a new link
           </Link>
         </FormAlert>

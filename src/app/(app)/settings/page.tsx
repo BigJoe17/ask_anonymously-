@@ -18,7 +18,7 @@ export default function SettingsPage() {
       <Suspense
         fallback={
           <div className="space-y-5" aria-busy="true">
-            {Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className="h-56 w-full rounded-3xl" />)}
+            {Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className="h-56 w-full rounded-2xl" />)}
           </div>
         }
       >

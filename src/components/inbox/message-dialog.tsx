@@ -124,17 +124,17 @@ export function MessageDialog({ message, onOpenChange, onUpdate, onDelete, usern
       <Dialog open={Boolean(message)} onOpenChange={onOpenChange}>
         <DialogContent className="max-h-[92dvh] gap-0 overflow-y-auto p-0 sm:max-w-lg">
           {/* Question card */}
-          <div className="bg-askly relative rounded-t-[inherit] px-6 pt-8 pb-10 text-white">
+          <div className="bg-askly relative rounded-t-[inherit] border-b-2 border-[#111] px-6 pt-10 pb-8">
             <DialogTitle className="sr-only">Message</DialogTitle>
             <DialogDescription className="sr-only">
               {message.senderMode === "anonymous" ? "Anonymous message" : "Message from an identified sender"}
             </DialogDescription>
-            <p className="text-center text-xl leading-snug font-semibold break-words whitespace-pre-line sm:text-2xl">
+            <p className="text-center font-display text-xl leading-snug break-words whitespace-pre-line sm:text-2xl">
               {message.content}
             </p>
           </div>
 
-          <div className="-mt-5 space-y-5 rounded-t-3xl bg-background px-5 pt-5 pb-6 sm:px-6">
+          <div className="space-y-5 bg-background px-5 pt-5 pb-6 sm:px-6">
             <div className="flex items-center justify-between gap-3">
               <SenderLabel message={message} />
               <div className="flex items-center gap-1">
@@ -177,7 +177,7 @@ export function MessageDialog({ message, onOpenChange, onUpdate, onDelete, usern
 
             {/* Reply composer */}
             <div className="space-y-3">
-              <Label htmlFor="reply" className="text-sm font-semibold">
+              <Label htmlFor="reply" className="text-sm font-bold">
                 {message.reply ? "Your reply" : "Reply"}
               </Label>
               <div className="relative">
@@ -199,7 +199,7 @@ export function MessageDialog({ message, onOpenChange, onUpdate, onDelete, usern
                   {remaining}
                 </span>
               </div>
-              <label className="flex items-center justify-between gap-3 rounded-2xl border px-3.5 py-2.5">
+              <label className="flex items-center justify-between gap-3 rounded-2xl border-2 px-3.5 py-2.5">
                 <span className="text-sm">
                   <span className="font-medium">Show on my public profile</span>
                   <span className="block text-xs text-muted-foreground">
@@ -217,7 +217,7 @@ export function MessageDialog({ message, onOpenChange, onUpdate, onDelete, usern
                 <Button
                   onClick={saveReply}
                   disabled={saving || !reply.trim() || Boolean(unchanged)}
-                  className="rounded-xl shadow-glow"
+                  className="shadow-glow"
                 >
                   {saving ? <Loader2Icon className="size-4 animate-spin" /> : <SendIcon className="size-4" />}
                   {message.reply ? "Update reply" : "Send reply"}

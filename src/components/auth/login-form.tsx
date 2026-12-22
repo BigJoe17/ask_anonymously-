@@ -39,7 +39,7 @@ export function LoginForm() {
         errors={state.fields?.password}
       />
       <div className="flex justify-end">
-        <Link href="/forgot-password" className="text-sm font-medium text-primary hover:underline">
+        <Link href="/forgot-password" className="text-sm font-medium text-foreground hover:underline">
           Forgot password?
         </Link>
       </div>

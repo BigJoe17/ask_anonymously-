@@ -21,7 +21,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
     <LiveProvider>
       <div className="bg-aurora flex min-h-dvh">
         {/* Desktop sidebar */}
-        <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col gap-8 border-r border-border/60 bg-card/40 p-4 lg:flex">
+        <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col gap-8 border-r-2 border-border bg-card p-4 lg:flex">
           <div className="px-2 pt-2">
             <Logo href="/dashboard" />
           </div>
@@ -32,7 +32,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
 
         <div className="flex min-w-0 flex-1 flex-col">
           {/* Top bar */}
-          <header className="glass sticky top-0 z-30 border-b border-border/60">
+          <header className="sticky top-0 z-30 border-b-2 border-border bg-card">
             <div className="mx-auto flex h-14 max-w-4xl items-center justify-between gap-2 px-4 sm:px-6">
               <div className="lg:hidden">
                 <Logo href="/dashboard" />

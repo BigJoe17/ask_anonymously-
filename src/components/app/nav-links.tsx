@@ -20,7 +20,7 @@ function UnreadBadge({ className }: { className?: string }) {
   return (
     <span
       className={cn(
-        "grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1.5 text-[11px] font-bold text-primary-foreground animate-pop",
+        "grid h-5 min-w-5 place-items-center rounded-full border-2 border-[#111] bg-blush px-1 text-[10px] font-bold text-[#111] animate-pop",
         className,
       )}
       aria-label={`${unread} unread`}
@@ -44,8 +44,10 @@ export function SidebarNav({ isModerator }: { isModerator: boolean }) {
             href={link.href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors",
-              active ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground",
+              "flex items-center gap-3 rounded-xl border-2 px-3 py-2.5 text-sm font-bold transition-[transform,box-shadow]",
+              active
+                ? "border-[#111] bg-secondary text-[#111] shadow-nb-sm"
+                : "border-transparent hover:border-border hover:bg-background",
             )}
           >
             <link.icon className="size-[18px]" />
@@ -65,7 +67,7 @@ export function MobileTabBar({ isModerator }: { isModerator: boolean }) {
   return (
     <nav
       aria-label="App"
-      className="glass pb-safe fixed inset-x-0 bottom-0 z-40 border-t border-border/60 lg:hidden"
+      className="pb-safe fixed inset-x-0 bottom-0 z-40 border-t-2 border-border bg-card lg:hidden"
     >
       <ul className="mx-auto flex max-w-md items-stretch justify-around px-2 pt-1.5">
         {links.map((link) => {
@@ -76,12 +78,12 @@ export function MobileTabBar({ isModerator }: { isModerator: boolean }) {
                 href={link.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "relative flex flex-col items-center gap-0.5 rounded-xl py-1.5 text-[11px] font-medium transition-colors",
-                  active ? "text-primary" : "text-muted-foreground",
+                  "relative flex flex-col items-center gap-0.5 rounded-xl border-2 py-1.5 text-[11px] font-bold transition-colors",
+                  active ? "border-[#111] bg-secondary text-[#111]" : "border-transparent text-muted-foreground",
                 )}
               >
                 <span className="relative">
-                  <link.icon className={cn("size-[22px] transition-transform", active && "scale-110")} />
+                  <link.icon className="size-[22px]" />
                   {"badge" in link && link.badge ? <UnreadBadge className="absolute -top-1.5 -right-3" /> : null}
                 </span>
                 {link.label}

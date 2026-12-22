@@ -33,7 +33,7 @@ export function Field({
           name={id}
           aria-invalid={errors?.length ? true : undefined}
           aria-describedby={errors?.length ? errorId : hint ? hintId : undefined}
-          className="h-11 rounded-xl"
+          className="h-11"
           {...inputProps}
         />
       )}
@@ -53,7 +53,7 @@ export function Field({
 export function SubmitButton({ children, className }: { children: React.ReactNode; className?: string }) {
   const { pending } = useFormStatus();
   return (
-    <Button type="submit" disabled={pending} className={cn("h-11 w-full rounded-xl text-base shadow-glow", className)}>
+    <Button type="submit" disabled={pending} className={cn("h-12 w-full text-base shadow-nb", className)}>
       {pending ? <Loader2Icon className="size-4 animate-spin" /> : null}
       {children}
     </Button>
@@ -65,10 +65,10 @@ export function FormAlert({ tone = "error", children }: { tone?: "error" | "succ
     <div
       role={tone === "error" ? "alert" : "status"}
       className={cn(
-        "rounded-xl border px-3.5 py-2.5 text-sm",
+        "rounded-xl border-2 border-[#111] px-3.5 py-2.5 text-sm font-bold text-[#111]",
         tone === "error"
-          ? "border-destructive/30 bg-destructive/8 text-destructive"
-          : "border-success/30 bg-success/10 text-success",
+          ? "bg-[#ffb4a8]"
+          : "bg-mint",
       )}
     >
       {children}

@@ -118,21 +118,21 @@ export function InboxClient({
           ))}
         </div>
       ) : error ? (
-        <div className="rounded-3xl border border-dashed p-10 text-center">
+        <div className="rounded-2xl border-2 border-dashed p-10 text-center">
           <p className="text-sm text-muted-foreground">{error}</p>
-          <Button variant="outline" className="mt-4 rounded-full" onClick={() => changeFilter(filter)}>
+          <Button variant="outline" className="mt-4" onClick={() => changeFilter(filter)}>
             <RefreshCwIcon /> Try again
           </Button>
         </div>
       ) : visible.length === 0 ? (
         <EmptyInbox filter={filter} username={username} />
       ) : (
-        <div className="grid gap-3">
+        <div className="grid gap-4">
           {visible.map((m) => (
             <MessageCard key={m.id} message={m} onOpen={open} isNew={freshIds.has(m.id)} />
           ))}
           {cursor ? (
-            <Button variant="outline" onClick={loadMore} disabled={loading === "more"} className="mx-auto mt-2 rounded-full px-6">
+            <Button variant="outline" onClick={loadMore} disabled={loading === "more"} className="mx-auto mt-2 px-6">
               {loading === "more" ? <Loader2Icon className="size-4 animate-spin" /> : null}
               Load older messages
             </Button>
@@ -161,14 +161,14 @@ function EmptyInbox({ filter, username }: { filter: Filter; username: string }) 
   }[filter];
 
   return (
-    <div className="rounded-3xl border border-dashed bg-card/60 px-6 py-14 text-center">
-      <span className="bg-askly mx-auto mb-4 grid size-16 place-items-center rounded-3xl text-white shadow-glow">
+    <div className="rounded-2xl border-2 border-dashed bg-card px-6 py-14 text-center">
+      <span className="mx-auto mb-4 grid size-16 place-items-center rounded-2xl border-2 border-[#111] bg-secondary text-[#111] shadow-nb">
         <InboxIcon className="size-7" />
       </span>
-      <h2 className="text-lg font-semibold">{copy.title}</h2>
+      <h2 className="text-lg">{copy.title}</h2>
       <p className="mx-auto mt-1 max-w-xs text-sm text-muted-foreground">{copy.body}</p>
       {filter === "all" ? (
-        <Button asChild className="mt-5 rounded-full shadow-glow">
+        <Button asChild className="mt-5">
           <Link href={`/dashboard`}>
             <Share2Icon /> Share @{username}
           </Link>

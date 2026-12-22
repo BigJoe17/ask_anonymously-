@@ -37,14 +37,14 @@ export function UserMenu({ username, displayName, avatarUrl, variant = "compact"
         <UserAvatar name={displayName || username} src={avatarUrl} className={variant === "sidebar" ? "size-9" : "size-8"} />
         {variant === "sidebar" ? (
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-sm font-semibold">{displayName || username}</span>
+            <span className="block truncate text-sm font-bold">{displayName || username}</span>
             <span className="block truncate text-xs text-muted-foreground">@{username}</span>
           </span>
         ) : null}
       </DropdownMenuTrigger>
       <DropdownMenuContent align={variant === "sidebar" ? "start" : "end"} side={variant === "sidebar" ? "top" : "bottom"} className="w-56">
         <DropdownMenuLabel className="font-normal">
-          <span className="block text-sm font-semibold">{displayName || username}</span>
+          <span className="block text-sm font-bold">{displayName || username}</span>
           <span className="block text-xs text-muted-foreground">@{username}</span>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />

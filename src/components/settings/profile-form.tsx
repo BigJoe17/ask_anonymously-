@@ -117,11 +117,11 @@ export function ProfileForm(props: Props) {
             id="avatar-input"
             onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])}
           />
-          <Button type="button" variant="outline" className="rounded-full" disabled={uploading} onClick={() => fileRef.current?.click()}>
+          <Button type="button" variant="outline" disabled={uploading} onClick={() => fileRef.current?.click()}>
             <CameraIcon /> Change photo
           </Button>
           {avatarUrl ? (
-            <Button type="button" variant="ghost" className="rounded-full" disabled={uploading} onClick={removeAvatar}>
+            <Button type="button" variant="ghost" disabled={uploading} onClick={removeAvatar}>
               <Trash2Icon /> Remove
             </Button>
           ) : null}
@@ -153,7 +153,7 @@ export function ProfileForm(props: Props) {
         <p className="text-right text-xs text-muted-foreground tabular-nums">{LIMITS.bioMax - bio.length}</p>
       </div>
       <div className="flex justify-end">
-        <Button type="submit" disabled={!dirty || saving} className="rounded-xl shadow-glow">
+        <Button type="submit" disabled={!dirty || saving} className="shadow-glow">
           {saving ? <Loader2Icon className="size-4 animate-spin" /> : null} Save changes
         </Button>
       </div>
