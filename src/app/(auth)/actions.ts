@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getSiteUrl } from "@/lib/env";
 import { safeNextPath } from "@/lib/auth/redirect";
@@ -31,6 +32,15 @@ function fieldErrors(issues: { path: PropertyKey[]; message: string }[]) {
 
 const GENERIC = "Something went wrong. Please try again.";
 
+/**
+ * Clears every page the browser kept from the previous session. Shared layouts
+ * (sidebar, account menu) are otherwise reused across navigations, so after
+ * switching accounts the old person's name and avatar would keep showing.
+ */
+function forgetPreviousAccount() {
+  revalidatePath("/", "layout");
+}
+
 export async function login(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
   const values = { email: String(formData.get("email") ?? "") };
   const parsed = loginSchema.safeParse({ email: formData.get("email"), password: formData.get("password") });
@@ -47,6 +57,7 @@ export async function login(_prev: AuthFormState, formData: FormData): Promise<A
     return { error: "Incorrect email or password.", values };
   }
 
+  forgetPreviousAccount();
   redirect(safeNextPath(formData.get("next")));
 }
 
@@ -90,7 +101,10 @@ export async function signup(_prev: AuthFormState, formData: FormData): Promise<
   }
 
   // Email confirmation disabled in the project: the user is signed in already.
-  if (data.session) redirect("/dashboard");
+  if (data.session) {
+    forgetPreviousAccount();
+    redirect("/dashboard");
+  }
 
   redirect(`/check-email?email=${encodeURIComponent(email)}`);
 }
@@ -175,5 +189,6 @@ export async function updateEmail(_prev: AuthFormState, formData: FormData): Pro
 export async function signOut() {
   const supabase = await createClient();
   await supabase.auth.signOut();
+  forgetPreviousAccount();
   redirect("/");
 }
