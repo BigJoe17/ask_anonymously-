@@ -1,0 +1,48 @@
+import type { NextRequest } from "next/server";
+import { fail, handle, rateLimited } from "@/lib/api/response";
+import { getApiContext } from "@/lib/auth/api";
+import { checkRateLimits } from "@/lib/security/rate-limit";
+import { renderAnswerCard } from "@/lib/share/answer-card";
+import { uuidSchema } from "@/lib/validation/schemas";
+
+type Ctx = { params: Promise<{ id: string }> };
+
+/**
+ * A story-sized PNG of one of your messages, for sharing to Instagram, TikTok
+ * and so on. `?answer=1` adds your reply. Only the recipient can render it
+ * (the lookup goes through RLS), and the sender is never shown.
+ */
+export const GET = handle(async (request: NextRequest, { params }: Ctx) => {
+  const { supabase, user } = await getApiContext();
+  if (!user) return fail("unauthorized", "Sign in to share messages.");
+
+  const id = uuidSchema.safeParse((await params).id);
+  if (!id.success) return fail("not_found", "Message not found.");
+
+  if (!(await checkRateLimits([["shareCard", user.id]]))) return rateLimited();
+
+  const [{ data: message, error }, { data: profile }] = await Promise.all([
+    supabase
+      .from("messages")
+      .select("content, reply:replies ( content )")
+      .eq("id", id.data)
+      .eq("recipient_id", user.id)
+      .maybeSingle(),
+    supabase.from("profiles").select("username").eq("id", user.id).maybeSingle(),
+  ]);
+  if (error) throw new Error(error.message);
+  if (!message || !profile) return fail("not_found", "Message not found.");
+
+  const reply = Array.isArray(message.reply) ? message.reply[0] : message.reply;
+  const includeAnswer = request.nextUrl.searchParams.get("answer") === "1";
+
+  return await renderAnswerCard(
+    {
+      question: message.content,
+      answer: includeAnswer ? (reply?.content ?? null) : null,
+      username: profile.username,
+    },
+    "story",
+    { headers: { "Cache-Control": "private, no-store" } },
+  );
+});
