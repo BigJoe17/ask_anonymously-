@@ -13,6 +13,7 @@ Built with Next.js 16 (App Router, Cache Components), TypeScript, Tailwind CSS v
 | Auth | Email/password sign-up, login, logout, email verification, password reset, protected routes |
 | Public profile `/u/[username]` | Avatar, name, bio, anonymous/identified toggle, send form, confirmation state. Answers are never listed here; they are only reachable through links the owner shares |
 | Inbox `/inbox` | Live updates, unread indicators, All/Unread/Answered filters, pagination, reply (public or private), mark read/unread, delete, report, block, loading skeletons, empty states, confirmation dialogs |
+| Notifications | Web Push alerts for new messages on phones and desktops (Android, desktop browsers, and iPhone/iPad once added to the home screen). Turned on from the dashboard prompt or **Settings → Notifications**. The alert only says a message arrived, never its text or sender. Installable as an app via the web manifest |
 | Sharing | One-tap sharing to WhatsApp, Instagram, Snapchat, X, Facebook, Telegram, copy link or the device share sheet. Story cards (1080×1920) of a question, optionally with your answer, and a "send me anonymous messages" poster, both with a QR code to your profile; printable QR download; designed link previews for profiles and public answers (`/u/[username]/a/[id]`). Cards never show the sender |
 | Emails | Branded HTML templates for every Supabase Auth email (confirm, reset, email change, magic link, invite, reauthentication code, security notices); see "Email templates" below |
 | Dashboard `/dashboard` | Share link with copy/native share, live stats (total, unread, answered), recent messages |
@@ -76,6 +77,7 @@ All endpoints return `{ ok: true, data }` or `{ ok: false, error: { code, messag
 | `POST /api/blocks` / `GET /api/blocks` | Required | Block a message's sender / list blocks |
 | `DELETE /api/blocks/[id]` | Required | Unblock |
 | `PATCH /api/profile` | Required | Update profile and privacy settings |
+| `POST /api/push` / `DELETE /api/push` | Required | Turn new-message notifications on `{ endpoint, keys }` or off `{ endpoint }` for this browser. Rate limited |
 | `DELETE /api/account` | Required | Delete account `{ confirmUsername }` |
 | `GET /api/username?u=` | None | Username availability |
 
@@ -165,6 +167,12 @@ They get a **Moderation** tab listing open reports.
 
 Create a Cloudflare Turnstile widget and set `NEXT_PUBLIC_TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY`. Anonymous sends then require a valid token. You can also enable Turnstile for sign-up in **Authentication → Attack Protection**.
 
+### Push notifications (optional)
+
+Generate a VAPID key pair with `npx web-push generate-vapid-keys` and set `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` (secret) and `VAPID_SUBJECT` (your site's https URL or a `mailto:` address). Without them the app works and the notifications switch shows as unavailable.
+
+How it works: `public/sw.js` is the service worker; `src/lib/push/client.ts` subscribes the browser and posts the subscription to `/api/push`, which stores it in `push_subscriptions` (server-only, no client access). After a message is accepted, `sendMessage` schedules `sendPushToUser` with `after()`, so the sender's response time is unchanged and blocked senders trigger nothing. Subscriptions that push services report as gone (404/410) are deleted. Signing out removes the current device's subscription. Locally, push works on `http://localhost`; on iPhone it needs HTTPS and the app added to the home screen.
+
 ### Email templates
 
 Templates live in `supabase/templates/` and are generated from one layout in `scripts/email/build.mjs` (email-safe tables and inline CSS, dark mode, an Outlook-compatible button, token-hash links that work across devices).
@@ -205,7 +213,7 @@ npm run check             # typecheck + lint + tests + production build
 ## Deploying to Vercel
 
 1. Push the repository to GitHub/GitLab and import it in Vercel (framework preset: Next.js).
-2. In **Settings → Environment Variables**, add `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` and `NEXT_PUBLIC_SITE_URL` (your production URL), plus the optional variables if used. Mark `SUPABASE_SECRET_KEY` as **Sensitive**.
+2. In **Settings → Environment Variables**, add `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` and `NEXT_PUBLIC_SITE_URL` (your production URL), plus the optional variables if used (Turnstile, the three VAPID push variables). Mark `SUPABASE_SECRET_KEY` and `VAPID_PRIVATE_KEY` as **Sensitive**.
 3. Apply migrations to the production database (`npm run db:push` against the linked project) **before** the first deploy.
 4. Add `https://<your-domain>/auth/confirm` to Supabase's Redirect URLs and set the Site URL.
 5. Deploy. Verify by signing up, confirming your email, sending a message from a private window, and watching it appear live in the inbox.
@@ -219,5 +227,4 @@ The build doesn't need Supabase credentials. Pages that need data show a clear e
 - Anonymous blocking is IP-based and best-effort (see Security model).
 - Rate limiting uses fixed windows in Postgres. At high scale, consider Redis/Upstash.
 - Moderation is a basic queue. There's no automated content classification yet.
-- Email change isn't exposed in Settings (Supabase supports it via `auth.updateUser({ email })`).
-- No push or email notifications for new messages yet. The `notifications` table and realtime channel are in place to build on.
+- Push notifications are best-effort (`after()` isn't retried). There are no email notifications for new messages.

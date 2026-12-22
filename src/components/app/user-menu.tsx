@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { ExternalLinkIcon, LogOutIcon, MoonIcon, SettingsIcon, SunIcon } from "lucide-react";
 import { useTheme } from "next-themes";
-import { signOut } from "@/app/(auth)/actions";
+import { signOutHere } from "./sign-out";
 import { UserAvatar } from "@/components/shared/user-avatar";
 import {
   DropdownMenu,
@@ -63,7 +63,7 @@ export function UserMenu({ username, displayName, avatarUrl, variant = "compact"
           {resolvedTheme === "dark" ? "Light mode" : "Dark mode"}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <form action={signOut}>
+        <form action={signOutHere}>
           <DropdownMenuItem asChild variant="destructive">
             <button type="submit" className="w-full">
               <LogOutIcon /> Log out

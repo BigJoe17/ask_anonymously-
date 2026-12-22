@@ -1,5 +1,7 @@
 import "server-only";
+import { after } from "next/server";
 import type { z } from "zod";
+import { newMessagePush, sendPushToUser } from "@/lib/push/send";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getApiContext } from "@/lib/auth/api";
 import { verifyCaptcha } from "@/lib/security/captcha";
@@ -87,7 +89,7 @@ export async function sendMessage(
   if (ipHash) blockIdentifiers.push(anonymousBlockIdentifier(ipHash, recipient.id));
   if (senderId) blockIdentifiers.push(userBlockIdentifier(senderId));
 
-  const { error } = await admin.rpc("submit_message", {
+  const { data: messageId, error } = await admin.rpc("submit_message", {
     p_recipient_id: recipient.id,
     p_content: input.content,
     p_sender_mode: input.mode,
@@ -110,6 +112,12 @@ export async function sendMessage(
     });
   }
 
-  // A null id means the sender is blocked; respond identically so blocks are undetectable.
+  // A null id means the sender is blocked: no notification, and the response is
+  // identical so blocks stay undetectable. The push runs after the response is
+  // sent, so it can't change the response time either.
+  if (messageId) {
+    const recipientId = recipient.id;
+    after(() => sendPushToUser(recipientId, newMessagePush(input.mode)));
+  }
   return { ok: true };
 }

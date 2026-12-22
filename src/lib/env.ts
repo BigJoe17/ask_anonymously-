@@ -46,6 +46,11 @@ export function profileUrl(username: string): string {
   return `${getSiteUrl()}/u/${username}`;
 }
 
+/** Public VAPID key for subscribing browsers to push, or undefined when push is off. */
+export function getVapidPublicKey(): string | undefined {
+  return process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || undefined;
+}
+
 export function getTurnstileSiteKey(): string | undefined {
   return process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || undefined;
 }

@@ -1,3 +1,4 @@
+import { PushPrompt } from "@/components/push/push-prompt";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -60,6 +61,7 @@ async function Dashboard() {
       ) : null}
 
       <ShareLinkCard url={link} username={profile.username} qr={qr} />
+      <PushPrompt />
       <LiveStats total={stats.total} unread={stats.unread} answered={stats.answered} />
 
       <div className="grid grid-cols-2 gap-3">

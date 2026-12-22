@@ -12,6 +12,8 @@ const state = vi.hoisted(() => ({
   userClient: null as unknown as ReturnType<typeof import("../support/fake-supabase").fakeSupabase>,
   rateLimitOk: true,
   rateLimitChecks: [] as Array<[string, string]>,
+  afterTasks: [] as Array<() => unknown>,
+  pushes: [] as Array<[string, unknown]>,
 }));
 
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => state.admin.client }));
@@ -25,6 +27,17 @@ vi.mock("@/lib/security/rate-limit", () => ({
   },
 }));
 vi.mock("next/cache", () => ({ revalidateTag: vi.fn(), cacheTag: vi.fn(), cacheLife: vi.fn() }));
+vi.mock("next/server", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/server")>()),
+  after: (task: () => unknown) => state.afterTasks.push(task),
+}));
+vi.mock("@/lib/push/send", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/push/send")>()),
+  sendPushToUser: async (userId: string, payload: unknown) => {
+    state.pushes.push([userId, payload]);
+    return { sent: 1, removed: 0 };
+  },
+}));
 
 const { POST: sendMessage, GET: listMessages } = await import("@/app/api/messages/route");
 const messageRoute = await import("@/app/api/messages/[id]/route");
@@ -44,6 +57,8 @@ beforeEach(() => {
   state.user = null;
   state.rateLimitOk = true;
   state.rateLimitChecks = [];
+  state.afterTasks = [];
+  state.pushes = [];
   state.admin = fakeSupabase({
     tables: { profiles: { data: { id: ALICE }, error: null } },
     rpc: { submit_message: { data: MESSAGE, error: null } },
@@ -350,5 +365,33 @@ describe("safety endpoints", () => {
     const eqs = state.admin.calls.filter((c) => c.table === "messages" && c.method === "eq").map((c) => c.args);
     expect(eqs).toContainEqual(["recipient_id", BOB]);
     expect(state.admin.calls.some((c) => c.table === "blocks")).toBe(false);
+  });
+});
+
+describe("POST /api/messages: notifications", () => {
+  const runAfter = async () => {
+    for (const task of state.afterTasks) await task();
+  };
+
+  it("notifies the recipient after the response, without the message text", async () => {
+    const res = await send({ username: "alice", content: "secret crush confession", mode: "anonymous" });
+    expect(res.status).toBe(201);
+    expect(state.pushes).toHaveLength(0); // deferred until after the response
+    await runAfter();
+    expect(state.pushes).toHaveLength(1);
+    const [userId, payload] = state.pushes[0];
+    expect(userId).toBe(ALICE);
+    expect(JSON.stringify(payload)).not.toContain("secret crush");
+  });
+
+  it("doesn't notify when the sender is blocked, and responds the same way", async () => {
+    state.admin = fakeSupabase({
+      tables: { profiles: { data: { id: ALICE }, error: null } },
+      rpc: { submit_message: { data: null, error: null } },
+    });
+    const res = await send({ username: "alice", content: "hi there", mode: "anonymous" });
+    expect(res.status).toBe(201);
+    await runAfter();
+    expect(state.pushes).toHaveLength(0);
   });
 });

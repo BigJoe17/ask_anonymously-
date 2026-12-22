@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { PageHeader } from "@/components/app/page-header";
 import { AccountSection } from "@/components/settings/account-section";
 import { BlockedList } from "@/components/settings/blocked-list";
+import { NotificationsToggle } from "@/components/push/notifications-toggle";
 import { PrivacyForm } from "@/components/settings/privacy-form";
 import { ProfileForm } from "@/components/settings/profile-form";
 import { SettingsSection } from "@/components/settings/section";
@@ -45,6 +46,9 @@ async function Settings() {
             showAnswers: p.show_answers,
           }}
         />
+      </SettingsSection>
+      <SettingsSection title="Notifications" description="Get told when a new message lands, even with ASKLY closed.">
+        <NotificationsToggle />
       </SettingsSection>
       <SettingsSection title="Blocked senders" description="Blocked senders aren't notified. Their messages are silently dropped.">
         <BlockedList />

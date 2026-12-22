@@ -23,6 +23,8 @@ export const RATE_LIMITS = {
   /** Share-card image renders (CPU-heavy). */
   shareCard: { limit: 30, windowSeconds: 60 },
   accountDelete: { limit: 3, windowSeconds: 3600 },
+  /** Turning notifications on/off for a device. */
+  pushSubscription: { limit: 20, windowSeconds: 3600 },
 } satisfies Record<string, RateLimitRule>;
 
 export type RateLimitName = keyof typeof RATE_LIMITS;

@@ -4,7 +4,8 @@ import { useActionState, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2Icon } from "lucide-react";
 import { toast } from "sonner";
-import { signOut, updateEmail, updatePassword, type AuthFormState } from "@/app/(auth)/actions";
+import { updateEmail, updatePassword, type AuthFormState } from "@/app/(auth)/actions";
+import { signOutHere } from "@/components/app/sign-out";
 import { Field, FormAlert, SubmitButton } from "@/components/auth/form-bits";
 import {
   AlertDialog,
@@ -94,7 +95,7 @@ export function AccountSection({
       <Separator />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <form action={signOut}>
+        <form action={signOutHere}>
           <Button type="submit" variant="outline">Log out</Button>
         </form>
 

@@ -172,4 +172,23 @@ export const updateProfileSchema = z
   .refine((v) => Object.keys(v).length > 0, "Nothing to update.");
 export type UpdateProfileInput = z.input<typeof updateProfileSchema>;
 
+const base64Url = (max: number) =>
+  z
+    .string()
+    .min(1)
+    .max(max)
+    .regex(/^[A-Za-z0-9_-]+={0,2}$/, "Must be base64url");
+
+const pushEndpointSchema = z
+  .url({ protocol: /^https$/ })
+  .max(1024);
+
+/** A browser PushSubscription as serialised by `subscription.toJSON()`. */
+export const pushSubscriptionSchema = z.object({
+  endpoint: pushEndpointSchema,
+  keys: z.object({ p256dh: base64Url(256), auth: base64Url(64) }),
+});
+
+export const pushUnsubscribeSchema = z.object({ endpoint: pushEndpointSchema });
+
 export const deleteAccountSchema = z.object({ confirmUsername: z.string().trim().toLowerCase() });

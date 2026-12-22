@@ -669,3 +669,46 @@ describe("profile backfill migration", () => {
     ]);
   });
 });
+
+describe("push_subscriptions", () => {
+  const endpoint = "https://push.example.com/send/abc";
+
+  beforeAll(async () => {
+    await t.db.query(`insert into public.push_subscriptions (user_id, endpoint, p256dh, auth) values ($1, $2, 'BKey', 'auth')`, [
+      alice,
+      endpoint,
+    ]);
+  });
+
+  it("is invisible to every client role, including the owner", async () => {
+    for (const [role, uid] of [["anon", null], ["authenticated", alice], ["authenticated", mallory]] as const) {
+      expect(await errorOf(t.as(role, uid, (db) => db.query(`select * from public.push_subscriptions`)))).toMatch(
+        /permission denied/,
+      );
+    }
+  });
+
+  it("can't be written by clients", async () => {
+    const err = await errorOf(
+      t.as("authenticated", mallory, (db) =>
+        db.query(`insert into public.push_subscriptions (user_id, endpoint, p256dh, auth) values ($1, 'https://x.test/1', 'k', 'a')`, [
+          mallory,
+        ]),
+      ),
+    );
+    expect(err).toMatch(/permission denied/);
+  });
+
+  it("keeps one row per endpoint and only accepts https endpoints", async () => {
+    expect(
+      await errorOf(
+        t.db.query(`insert into public.push_subscriptions (user_id, endpoint, p256dh, auth) values ($1, $2, 'k', 'a')`, [bob, endpoint]),
+      ),
+    ).toMatch(/duplicate key/);
+    expect(
+      await errorOf(
+        t.db.query(`insert into public.push_subscriptions (user_id, endpoint, p256dh, auth) values ($1, 'http://x.test', 'k', 'a')`, [bob]),
+      ),
+    ).toMatch(/push_subscriptions_endpoint_https/);
+  });
+});
