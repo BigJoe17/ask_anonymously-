@@ -26,6 +26,7 @@ export type Database = {
           allow_anonymous: boolean;
           allow_identified: boolean;
           show_answers: boolean;
+          featured_prompts: string[];
           created_at: string;
           updated_at: string;
         };
@@ -39,6 +40,7 @@ export type Database = {
           allow_anonymous?: boolean;
           allow_identified?: boolean;
           show_answers?: boolean;
+          featured_prompts?: string[];
           created_at?: string;
           updated_at?: string;
         };
@@ -52,6 +54,7 @@ export type Database = {
           allow_anonymous?: boolean;
           allow_identified?: boolean;
           show_answers?: boolean;
+          featured_prompts?: string[];
           created_at?: string;
           updated_at?: string;
         };

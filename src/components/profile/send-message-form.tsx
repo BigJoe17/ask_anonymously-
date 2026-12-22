@@ -19,6 +19,8 @@ type Props = {
   turnstileSiteKey?: string;
   /** The prompt this link was shared with (resolved on the server). */
   prompt?: { id: string; text: string } | null;
+  /** Questions the visitor can choose to answer (resolved on the server). */
+  choices?: Array<{ id: string; text: string }>;
 };
 
 type Viewer = { state: "loading" } | { state: "anonymous" } | { state: "signed-in"; userId: string };
@@ -30,6 +32,7 @@ export function SendMessageForm({
   allowIdentified,
   turnstileSiteKey,
   prompt: initialPrompt = null,
+  choices = [],
 }: Props) {
   const [prompt, setPrompt] = useState(initialPrompt);
   const [viewer, setViewer] = useState<Viewer>({ state: "loading" });
@@ -89,7 +92,14 @@ export function SendMessageForm({
           </p>
         </div>
         <div className="flex flex-col gap-2 sm:flex-row sm:justify-center">
-          <Button variant="outline" onClick={() => setStatus("idle")}>
+          <Button
+            variant="outline"
+            onClick={() => {
+              setStatus("idle");
+              // Back to the question list, so the next message can answer another one.
+              if (choices.length) setPrompt(null);
+            }}
+          >
             Send another
           </Button>
           {viewer.state !== "signed-in" ? (
@@ -137,6 +147,28 @@ export function SendMessageForm({
         </p>
       )}
 
+      {!prompt && choices.length ? (
+        <fieldset className="space-y-2">
+          <legend className="mb-2 text-sm font-bold">Pick a question to answer</legend>
+          {choices.map((c) => (
+            <button
+              key={c.id}
+              type="button"
+              onClick={() => {
+                setPrompt(c);
+                setError(null);
+                document.getElementById("message")?.focus();
+              }}
+              className="nb-press flex w-full items-center gap-2.5 rounded-xl border-2 border-border bg-card px-3.5 py-3 text-left text-sm font-bold shadow-nb-sm"
+            >
+              <SparklesIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+              <span className="flex-1">{c.text}</span>
+            </button>
+          ))}
+          <p className="pt-1 text-center text-xs font-medium text-muted-foreground">…or write your own message below</p>
+        </fieldset>
+      ) : null}
+
       <div className="relative overflow-hidden rounded-2xl border-2 border-border bg-card shadow-nb-lg">
         {prompt ? (
           <div className="flex items-start gap-2 border-b-2 border-border bg-secondary px-4 py-3 text-[#111]">
@@ -148,8 +180,8 @@ export function SendMessageForm({
               type="button"
               onClick={() => setPrompt(null)}
               className="-m-1 grid size-7 shrink-0 place-items-center rounded-full hover:bg-black/10"
-              aria-label="Send a different message instead"
-              title="Send a different message instead"
+              aria-label={choices.length ? "Pick a different question" : "Send a different message instead"}
+              title={choices.length ? "Pick a different question" : "Send a different message instead"}
             >
               <XIcon className="size-4" />
             </button>

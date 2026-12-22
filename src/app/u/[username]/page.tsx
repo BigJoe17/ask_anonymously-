@@ -10,7 +10,7 @@ import { UserAvatar } from "@/components/shared/user-avatar";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getTurnstileSiteKey } from "@/lib/env";
-import { getPrompt } from "@/lib/prompts";
+import { activeCampaign, campaignPrompts, getPrompt, type Prompt } from "@/lib/prompts";
 import { getPublicProfile } from "@/lib/services/public-profile";
 import { usernameSchema } from "@/lib/validation/schemas";
 
@@ -63,6 +63,14 @@ async function Profile({ params, searchParams }: Props) {
   // ?p=<id> opens the form on a prompt. Only catalogue prompts are shown, so a
   // crafted link can't put words in the profile owner's mouth.
   const prompt = getPrompt(typeof query.p === "string" ? query.p : null);
+  // Questions visitors can pick from: the ones the owner pinned, or, until
+  // they pin some, the seasonal campaign's while it runs.
+  const pinned = profile.featuredPrompts.map((id) => getPrompt(id)).filter((p): p is Prompt => p !== null);
+  const campaign = pinned.length ? null : activeCampaign(new Date());
+  const choices = (pinned.length ? pinned : campaign ? campaignPrompts(campaign) : []).map((p) => ({
+    id: p.id,
+    text: p.text,
+  }));
   const canReceive = profile.acceptingMessages && (profile.allowAnonymous || profile.allowIdentified);
 
   return (
@@ -84,6 +92,7 @@ async function Profile({ params, searchParams }: Props) {
           allowIdentified={profile.allowIdentified}
           turnstileSiteKey={getTurnstileSiteKey()}
           prompt={prompt ? { id: prompt.id, text: prompt.text } : null}
+          choices={choices}
         />
       ) : (
         <div className="rounded-2xl border-2 border-dashed bg-card p-8 text-center">

@@ -2,6 +2,7 @@ import type { NextRequest } from "next/server";
 import { fail, handle, ok, rateLimited, readJson, validationFailed } from "@/lib/api/response";
 import { getApiContext } from "@/lib/auth/api";
 import { getPublicEnv } from "@/lib/env";
+import { getPrompt } from "@/lib/prompts";
 import { checkRateLimits } from "@/lib/security/rate-limit";
 import { invalidatePublicProfile } from "@/lib/services/public-profile";
 import type { TablesUpdate } from "@/lib/supabase/database.types";
@@ -23,6 +24,12 @@ export const PATCH = handle(async (request: NextRequest) => {
     if (!input.avatarUrl.startsWith(prefix)) {
       return fail("validation_error", "Upload your avatar through ASKLY.", { fields: { avatarUrl: ["Invalid avatar."] } });
     }
+  }
+
+  if (input.featuredPrompts?.some((id) => !getPrompt(id))) {
+    return fail("validation_error", "One of those questions doesn't exist.", {
+      fields: { featuredPrompts: ["Unknown prompt."] },
+    });
   }
 
   // Independent lookups run together so a toggle saves in one round trip.
@@ -49,12 +56,15 @@ export const PATCH = handle(async (request: NextRequest) => {
   if (input.allowAnonymous !== undefined) update.allow_anonymous = input.allowAnonymous;
   if (input.allowIdentified !== undefined) update.allow_identified = input.allowIdentified;
   if (input.showAnswers !== undefined) update.show_answers = input.showAnswers;
+  if (input.featuredPrompts !== undefined) update.featured_prompts = input.featuredPrompts;
 
   const { data: profile, error } = await supabase
     .from("profiles")
     .update(update)
     .eq("id", user.id)
-    .select("username, display_name, bio, avatar_url, accepting_messages, allow_anonymous, allow_identified, show_answers")
+    .select(
+      "username, display_name, bio, avatar_url, accepting_messages, allow_anonymous, allow_identified, show_answers, featured_prompts",
+    )
     .single();
 
   if (error) {
@@ -76,5 +86,6 @@ export const PATCH = handle(async (request: NextRequest) => {
     allowAnonymous: profile.allow_anonymous,
     allowIdentified: profile.allow_identified,
     showAnswers: profile.show_answers,
+    featuredPrompts: profile.featured_prompts,
   });
 });

@@ -18,7 +18,7 @@ export async function getPublicProfile(username: string): Promise<PublicProfile 
   const { data, error } = await createPublicClient()
     .from("profiles")
     .select(
-      "id, username, display_name, bio, avatar_url, accepting_messages, allow_anonymous, allow_identified, show_answers",
+      "id, username, display_name, bio, avatar_url, accepting_messages, allow_anonymous, allow_identified, show_answers, featured_prompts",
     )
     .eq("username", username)
     .maybeSingle();
@@ -36,6 +36,7 @@ export async function getPublicProfile(username: string): Promise<PublicProfile 
     allowAnonymous: data.allow_anonymous,
     allowIdentified: data.allow_identified,
     showAnswers: data.show_answers,
+    featuredPrompts: data.featured_prompts ?? [],
   };
 }
 

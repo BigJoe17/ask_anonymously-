@@ -26,6 +26,8 @@ async function Discover() {
   return (
     <DiscoverClient
       link={profileUrl(profile.username)}
+      username={profile.username}
+      pinned={profile.featured_prompts ?? []}
       daily={dailyPrompt(now)}
       campaign={
         campaign

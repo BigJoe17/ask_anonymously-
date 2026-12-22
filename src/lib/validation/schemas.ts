@@ -184,6 +184,11 @@ export const updateProfileSchema = z
     allowAnonymous: z.boolean(),
     allowIdentified: z.boolean(),
     showAnswers: z.boolean(),
+    // Questions pinned to the main link; checked against the catalogue in the route.
+    featuredPrompts: z
+      .array(z.string().regex(/^[a-z0-9-]{1,64}$/, "Unknown prompt."))
+      .max(6, "Pin up to 6 questions.")
+      .refine((ids) => new Set(ids).size === ids.length, "Each question can only be pinned once."),
   })
   .partial()
   .refine((v) => Object.keys(v).length > 0, "Nothing to update.");

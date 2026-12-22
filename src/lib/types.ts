@@ -45,6 +45,8 @@ export type PublicProfile = {
   allowAnonymous: boolean;
   allowIdentified: boolean;
   showAnswers: boolean;
+  /** Prompt ids pinned to the main link, in the owner's order. */
+  featuredPrompts: string[];
 };
 
 export type PublicAnswer = {
