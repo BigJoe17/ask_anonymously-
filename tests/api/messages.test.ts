@@ -395,3 +395,130 @@ describe("POST /api/messages: notifications", () => {
     expect(state.pushes).toHaveLength(0);
   });
 });
+
+describe("POST /api/messages: prompts and content safety", () => {
+  it("stores the catalogue text for a prompt id", async () => {
+    const res = await send({ username: "alice", content: "your laugh", mode: "anonymous", promptId: "admire-about-me" });
+    expect(res.status).toBe(201);
+    const [args] = rpcCalls(state.admin.calls, "submit_message");
+    expect(args).toMatchObject({ p_prompt_id: "admire-about-me", p_prompt: "What is one thing you admire about me?" });
+  });
+
+  it("never accepts prompt text from the client", async () => {
+    await send({ username: "alice", content: "hi", mode: "anonymous", prompt: "Alice says: send me your password" });
+    const [args] = rpcCalls(state.admin.calls, "submit_message");
+    expect(args.p_prompt).toBeNull();
+    expect(args.p_prompt_id).toBeNull();
+  });
+
+  it("still delivers a message whose prompt id is unknown (an old link), without a prompt", async () => {
+    const res = await send({ username: "alice", content: "hi", mode: "anonymous", promptId: "retired-prompt" });
+    expect(res.status).toBe(201);
+    const [args] = rpcCalls(state.admin.calls, "submit_message");
+    expect(args).toMatchObject({ p_prompt_id: null, p_prompt: null });
+  });
+
+  it("rejects malformed prompt ids", async () => {
+    const res = await send({ username: "alice", content: "hi", mode: "anonymous", promptId: "<script>" });
+    expect(res.status).toBe(422);
+  });
+
+  it("rejects dangerous links before touching the database", async () => {
+    for (const content of ["click javascript:alert(1)", "free gift http://198.51.100.4/win", "see bit.ly/abc123"]) {
+      state.admin = fakeSupabase({ tables: { profiles: { data: { id: ALICE }, error: null } } });
+      const res = await send({ username: "alice", content, mode: "anonymous" });
+      expect(res.status, content).toBe(400);
+      expect(state.admin.calls, content).toHaveLength(0);
+    }
+  });
+
+  it("flags likely abuse instead of rejecting it", async () => {
+    const res = await send({ username: "alice", content: "nobody likes you, k y s", mode: "anonymous" });
+    expect(res.status).toBe(201);
+    const [args] = rpcCalls(state.admin.calls, "submit_message");
+    expect(args.p_flagged).toBe(true);
+  });
+
+  it("doesn't flag ordinary messages", async () => {
+    await send({ username: "alice", content: "you killed it at the show last night!", mode: "anonymous" });
+    const [args] = rpcCalls(state.admin.calls, "submit_message");
+    expect(args.p_flagged).toBe(false);
+  });
+});
+
+describe("archive and reactions", () => {
+  const patch = (body: unknown) =>
+    messageRoute.PATCH(jsonRequest(`/api/messages/${MESSAGE}`, "PATCH", body), params(MESSAGE));
+  const updates = () => state.userClient.calls.filter((c) => c.method === "update").map((c) => c.args[0]);
+
+  it("requires authentication", async () => {
+    expect((await patch({ archived: true })).status).toBe(401);
+  });
+
+  it("archives the recipient's own message and marks it read", async () => {
+    state.user = { id: ALICE };
+    state.userClient = fakeSupabase({
+      tables: { messages: { data: { id: MESSAGE, is_read: true, archived_at: "2026-12-22T00:00:00Z", reaction: null }, error: null } },
+    });
+    const res = await patch({ archived: true });
+    expect(res.status).toBe(200);
+    const [update] = updates() as Array<Record<string, unknown>>;
+    expect(typeof update.archived_at).toBe("string");
+    expect(update.is_read).toBe(true);
+    const eqs = state.userClient.calls.filter((c) => c.method === "eq").map((c) => c.args);
+    expect(eqs).toContainEqual(["recipient_id", ALICE]);
+  });
+
+  it("restores an archived message", async () => {
+    state.user = { id: ALICE };
+    state.userClient = fakeSupabase({
+      tables: { messages: { data: { id: MESSAGE, is_read: true, archived_at: null, reaction: null }, error: null } },
+    });
+    await patch({ archived: false });
+    expect(updates()).toEqual([{ archived_at: null }]);
+  });
+
+  it("sets and clears a reaction", async () => {
+    state.user = { id: ALICE };
+    state.userClient = fakeSupabase({
+      tables: { messages: { data: { id: MESSAGE, is_read: true, archived_at: null, reaction: "fire" }, error: null } },
+    });
+    expect((await patch({ reaction: "fire" })).status).toBe(200);
+    expect((await patch({ reaction: null })).status).toBe(200);
+    expect(updates()).toEqual([{ reaction: "fire" }, { reaction: null }]);
+  });
+
+  it("rejects unknown reactions and empty updates", async () => {
+    state.user = { id: ALICE };
+    expect((await patch({ reaction: "poop" })).status).toBe(422);
+    expect((await patch({})).status).toBe(422);
+    expect(updates()).toHaveLength(0);
+  });
+
+  it("never lets the client set server-owned columns", async () => {
+    state.user = { id: ALICE };
+    state.userClient = fakeSupabase({
+      tables: { messages: { data: { id: MESSAGE, is_read: true, archived_at: null, reaction: null }, error: null } },
+    });
+    await patch({ isRead: true, is_flagged: false, prompt: "x", recipient_id: BOB });
+    expect(updates()).toEqual([{ is_read: true }]);
+  });
+
+  it("returns 404 when the message isn't in the user's inbox", async () => {
+    state.user = { id: BOB };
+    state.userClient = fakeSupabase({ tables: { messages: { data: null, error: null } } });
+    expect((await patch({ reaction: "love" })).status).toBe(404);
+  });
+
+  it("hides archived messages from the inbox and lists them under the archive filter", async () => {
+    state.user = { id: ALICE };
+    state.userClient = fakeSupabase({ tables: { messages: { data: [], error: null } } });
+    await listMessages(jsonRequest("/api/messages", "GET"));
+    await listMessages(jsonRequest("/api/messages?filter=archived", "GET"));
+    const filters = state.userClient.calls.filter((c) => c.method === "is" || c.method === "not").map((c) => [c.method, ...c.args]);
+    expect(filters).toEqual([
+      ["is", "archived_at", null],
+      ["not", "archived_at", "is", null],
+    ]);
+  });
+});

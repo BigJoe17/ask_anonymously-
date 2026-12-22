@@ -10,10 +10,14 @@ import { UserAvatar } from "@/components/shared/user-avatar";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getTurnstileSiteKey } from "@/lib/env";
+import { getPrompt } from "@/lib/prompts";
 import { getPublicProfile } from "@/lib/services/public-profile";
 import { usernameSchema } from "@/lib/validation/schemas";
 
-type Props = { params: Promise<{ username: string }> };
+type Props = {
+  params: Promise<{ username: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+};
 
 async function resolveProfile(params: Props["params"]) {
   const parsed = usernameSchema.safeParse(decodeURIComponent((await params).username));
@@ -35,7 +39,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default function PublicProfilePage({ params }: Props) {
+export default function PublicProfilePage({ params, searchParams }: Props) {
   return (
     <div className="bg-aurora flex min-h-dvh flex-col">
       <header className="border-b-2 border-border bg-card">
@@ -46,16 +50,19 @@ export default function PublicProfilePage({ params }: Props) {
       </header>
       <main className="mx-auto w-full max-w-xl flex-1 px-4 pt-4 pb-16">
         <Suspense fallback={<ProfileSkeleton />}>
-          <Profile params={params} />
+          <Profile params={params} searchParams={searchParams} />
         </Suspense>
       </main>
     </div>
   );
 }
 
-async function Profile({ params }: Props) {
-  const profile = await resolveProfile(params);
+async function Profile({ params, searchParams }: Props) {
+  const [profile, query] = await Promise.all([resolveProfile(params), searchParams]);
   if (!profile) notFound();
+  // ?p=<id> opens the form on a prompt. Only catalogue prompts are shown, so a
+  // crafted link can't put words in the profile owner's mouth.
+  const prompt = getPrompt(typeof query.p === "string" ? query.p : null);
   const canReceive = profile.acceptingMessages && (profile.allowAnonymous || profile.allowIdentified);
 
   return (
@@ -76,6 +83,7 @@ async function Profile({ params }: Props) {
           allowAnonymous={profile.allowAnonymous}
           allowIdentified={profile.allowIdentified}
           turnstileSiteKey={getTurnstileSiteKey()}
+          prompt={prompt ? { id: prompt.id, text: prompt.text } : null}
         />
       ) : (
         <div className="rounded-2xl border-2 border-dashed bg-card p-8 text-center">

@@ -12,10 +12,12 @@ import type { InboxMessage } from "@/lib/types";
 import { MessageCard, MessageCardSkeleton } from "./message-card";
 import { MessageDialog } from "./message-dialog";
 
-type Filter = "all" | "unread" | "answered";
+type Filter = "all" | "unread" | "answered" | "archived";
 type Page = { messages: InboxMessage[]; nextCursor: string | null };
 
 function matches(filter: Filter, m: InboxMessage) {
+  if (filter === "archived") return m.archivedAt !== null;
+  if (m.archivedAt !== null) return false;
   if (filter === "unread") return !m.isRead;
   if (filter === "answered") return Boolean(m.reply);
   return true;
@@ -108,6 +110,7 @@ export function InboxClient({
           <TabsTrigger value="all" className="flex-1 sm:flex-none">All</TabsTrigger>
           <TabsTrigger value="unread" className="flex-1 sm:flex-none">Unread</TabsTrigger>
           <TabsTrigger value="answered" className="flex-1 sm:flex-none">Answered</TabsTrigger>
+          <TabsTrigger value="archived" className="flex-1 sm:flex-none">Archived</TabsTrigger>
         </TabsList>
       </Tabs>
 
@@ -158,6 +161,7 @@ function EmptyInbox({ filter, username }: { filter: Filter; username: string }) 
     all: { title: "Your inbox is waiting", body: "Share your link and messages will appear here instantly." },
     unread: { title: "All caught up", body: "You've read every message. Nice." },
     answered: { title: "No answers yet", body: "Open a message and reply. Only you see your replies unless you share one." },
+    archived: { title: "Nothing archived", body: "Archive messages you're done with to keep your inbox tidy. They'll wait here." },
   }[filter];
 
   return (

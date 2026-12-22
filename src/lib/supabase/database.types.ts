@@ -80,6 +80,11 @@ export type Database = {
           sender_mode: "anonymous" | "identified";
           is_read: boolean;
           created_at: string;
+          archived_at: string | null;
+          reaction: "love" | "laugh" | "wow" | "sad" | "fire" | "eyes" | null;
+          prompt_id: string | null;
+          prompt: string | null;
+          is_flagged: boolean;
         };
         Insert: {
           id?: string;
@@ -89,6 +94,11 @@ export type Database = {
           sender_mode: "anonymous" | "identified";
           is_read?: boolean;
           created_at?: string;
+          archived_at?: string | null;
+          reaction?: "love" | "laugh" | "wow" | "sad" | "fire" | "eyes" | null;
+          prompt_id?: string | null;
+          prompt?: string | null;
+          is_flagged?: boolean;
         };
         Update: {
           id?: string;
@@ -98,6 +108,11 @@ export type Database = {
           sender_mode?: "anonymous" | "identified";
           is_read?: boolean;
           created_at?: string;
+          archived_at?: string | null;
+          reaction?: "love" | "laugh" | "wow" | "sad" | "fire" | "eyes" | null;
+          prompt_id?: string | null;
+          prompt?: string | null;
+          is_flagged?: boolean;
         };
         Relationships: [
           {
@@ -354,6 +369,9 @@ export type Database = {
           p_ip_hash: string | null;
           p_content_hash: string;
           p_block_identifiers: string[];
+          p_prompt_id?: string | null;
+          p_prompt?: string | null;
+          p_flagged?: boolean;
         };
         Returns: string | null;
       };

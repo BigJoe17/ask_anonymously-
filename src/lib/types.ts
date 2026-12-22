@@ -1,4 +1,4 @@
-import type { SenderMode } from "@/lib/validation/schemas";
+import type { Reaction, SenderMode } from "@/lib/validation/schemas";
 
 /** Client-safe shapes shared by server code, API responses and components. */
 
@@ -25,6 +25,14 @@ export type InboxMessage = {
   /** Only present for identified messages whose sender still has an account. */
   sender: PublicSender | null;
   reply: InboxReply | null;
+  /** When the recipient archived it; null while it's in the inbox. */
+  archivedAt: string | null;
+  /** The recipient's own reaction. Never shown to the sender or the public. */
+  reaction: Reaction | null;
+  /** The prompt the sender was answering, as it read when they sent it. */
+  prompt: string | null;
+  /** Automatic checks think this may be abusive: shown behind a warning. */
+  flagged: boolean;
 };
 
 export type PublicProfile = {

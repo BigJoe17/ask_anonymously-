@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { HomeIcon, InboxIcon, SettingsIcon, ShieldAlertIcon } from "lucide-react";
+import { CompassIcon, HomeIcon, InboxIcon, SettingsIcon, ShieldAlertIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useLive } from "./live-provider";
 
 const LINKS = [
   { href: "/dashboard", label: "Home", icon: HomeIcon },
   { href: "/inbox", label: "Inbox", icon: InboxIcon, badge: true },
+  { href: "/discover", label: "Discover", icon: CompassIcon },
   { href: "/settings", label: "Settings", icon: SettingsIcon },
 ] as const;
 

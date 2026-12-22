@@ -7,6 +7,8 @@ import { getApiContext } from "@/lib/auth/api";
 import { verifyCaptcha } from "@/lib/security/captcha";
 import { checkRateLimits, type RateLimitName } from "@/lib/security/rate-limit";
 import { checkSpam } from "@/lib/security/spam";
+import { checkLinks, detectAbuse } from "@/lib/security/content-safety";
+import { getPrompt } from "@/lib/prompts";
 import { anonymousBlockIdentifier, contentFingerprint, userBlockIdentifier } from "@/lib/security/hashing";
 import { getClientIp, hashIp } from "@/lib/security/request-meta";
 import type { sendMessageSchema } from "@/lib/validation/schemas";
@@ -64,6 +66,14 @@ export async function sendMessage(
   const spam = checkSpam(input.content);
   if (spam.spam) return { ok: false, code: "bad_request", message: spam.reason };
 
+  const links = checkLinks(input.content);
+  if (!links.ok) return { ok: false, code: "bad_request", message: links.reason };
+
+  // Prompts are resolved from the server's catalogue; an unknown id is dropped
+  // rather than rejected so an old shared link still delivers the message.
+  const prompt = getPrompt(input.promptId);
+  const abuse = detectAbuse(input.content);
+
   const admin = createAdminClient();
   const { data: recipient, error: lookupError } = await admin
     .from("profiles")
@@ -97,6 +107,9 @@ export async function sendMessage(
     p_ip_hash: ipHash,
     p_content_hash: contentFingerprint(input.content),
     p_block_identifiers: blockIdentifiers,
+    p_prompt_id: prompt?.id ?? null,
+    p_prompt: prompt?.text ?? null,
+    p_flagged: abuse.flagged,
   });
 
   if (error) {

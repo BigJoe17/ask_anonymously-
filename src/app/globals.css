@@ -3,6 +3,20 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/*
+ * The UI components style states as data-open:, data-checked:, data-active: and
+ * so on, but Radix exposes them as data-state="..." and data-orientation="...".
+ * Map the names to the attributes Radix really sets, or switches never change
+ * colour, tabs never highlight and dialogs never animate.
+ */
+@custom-variant data-open (&[data-state="open"]);
+@custom-variant data-closed (&[data-state="closed"]);
+@custom-variant data-checked (&[data-state="checked"]);
+@custom-variant data-unchecked (&[data-state="unchecked"]);
+@custom-variant data-active (&[data-state="active"]);
+@custom-variant data-horizontal (&[data-orientation="horizontal"]);
+@custom-variant data-vertical (&[data-orientation="vertical"]);
+
 @theme inline {
   --font-sans: var(--font-body);
   --font-mono: var(--font-geist-mono);

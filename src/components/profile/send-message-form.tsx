@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ArrowRightIcon, CheckIcon, Loader2Icon, SendIcon, UserRoundIcon, VenetianMaskIcon } from "lucide-react";
+import { ArrowRightIcon, CheckIcon, Loader2Icon, SendIcon, SparklesIcon, UserRoundIcon, VenetianMaskIcon, XIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { apiFetch } from "@/lib/api/client";
@@ -17,11 +17,21 @@ type Props = {
   allowAnonymous: boolean;
   allowIdentified: boolean;
   turnstileSiteKey?: string;
+  /** The prompt this link was shared with (resolved on the server). */
+  prompt?: { id: string; text: string } | null;
 };
 
 type Viewer = { state: "loading" } | { state: "anonymous" } | { state: "signed-in"; userId: string };
 
-export function SendMessageForm({ username, displayName, allowAnonymous, allowIdentified, turnstileSiteKey }: Props) {
+export function SendMessageForm({
+  username,
+  displayName,
+  allowAnonymous,
+  allowIdentified,
+  turnstileSiteKey,
+  prompt: initialPrompt = null,
+}: Props) {
+  const [prompt, setPrompt] = useState(initialPrompt);
   const [viewer, setViewer] = useState<Viewer>({ state: "loading" });
   const [mode, setMode] = useState<SenderMode>(allowAnonymous ? "anonymous" : "identified");
   const [content, setContent] = useState("");
@@ -51,7 +61,7 @@ export function SendMessageForm({ username, displayName, allowAnonymous, allowId
     setError(null);
     const res = await apiFetch<{ sent: boolean }>("/api/messages", {
       method: "POST",
-      json: { username, content, mode, website, captchaToken: captchaToken ?? undefined },
+      json: { username, content, mode, website, captchaToken: captchaToken ?? undefined, promptId: prompt?.id },
     });
     if (!res.ok) {
       setStatus("idle");
@@ -128,8 +138,25 @@ export function SendMessageForm({ username, displayName, allowAnonymous, allowId
       )}
 
       <div className="relative overflow-hidden rounded-2xl border-2 border-border bg-card shadow-nb-lg">
+        {prompt ? (
+          <div className="flex items-start gap-2 border-b-2 border-border bg-secondary px-4 py-3 text-[#111]">
+            <SparklesIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
+            <p id="message-prompt" className="flex-1 font-display text-base leading-snug">
+              {prompt.text}
+            </p>
+            <button
+              type="button"
+              onClick={() => setPrompt(null)}
+              className="-m-1 grid size-7 shrink-0 place-items-center rounded-full hover:bg-black/10"
+              aria-label="Send a different message instead"
+              title="Send a different message instead"
+            >
+              <XIcon className="size-4" />
+            </button>
+          </div>
+        ) : null}
         <label htmlFor="message" className="sr-only">
-          Your message
+          {prompt ? `Your answer to: ${prompt.text}` : "Your message"}
         </label>
         <Textarea
           id="message"
@@ -137,7 +164,9 @@ export function SendMessageForm({ username, displayName, allowAnonymous, allowId
           onChange={(e) => setContent(e.target.value)}
           maxLength={LIMITS.messageMax}
           rows={5}
-          placeholder={mode === "anonymous" ? "Send me an anonymous message…" : "Say something…"}
+          placeholder={
+            prompt ? "Your answer…" : mode === "anonymous" ? "Send me an anonymous message…" : "Say something…"
+          }
           className="min-h-36 resize-none rounded-none border-0 bg-transparent px-5 pt-5 pb-9 text-lg font-medium shadow-none focus-visible:translate-0 focus-visible:shadow-none"
           required
         />
@@ -164,7 +193,7 @@ export function SendMessageForm({ username, displayName, allowAnonymous, allowId
 
       {needsLogin ? (
         <Button asChild className="h-14 w-full text-base shadow-nb">
-          <Link href={`/login?next=${encodeURIComponent(`/u/${username}`)}`}>Log in to send with your name</Link>
+          <Link href={`/login?next=${encodeURIComponent(`/u/${username}${prompt ? `?p=${prompt.id}` : ""}`)}`}>Log in to send with your name</Link>
         </Button>
       ) : (
         <Button

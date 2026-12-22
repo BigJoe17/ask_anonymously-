@@ -6,7 +6,7 @@ import type { InboxMessage } from "@/lib/types";
 type Client = SupabaseClient<Database>;
 
 const SELECT = `
-  id, content, sender_mode, is_read, created_at,
+  id, content, sender_mode, is_read, created_at, archived_at, reaction, prompt, is_flagged,
   sender:profiles!messages_sender_id_fkey ( username, display_name, avatar_url ),
   reply:replies ( id, content, is_public, created_at, updated_at )
 `;
@@ -18,6 +18,10 @@ type Row = {
   sender_mode: "anonymous" | "identified";
   is_read: boolean;
   created_at: string;
+  archived_at: string | null;
+  reaction: InboxMessage["reaction"];
+  prompt: string | null;
+  is_flagged: boolean;
   sender: { username: string; display_name: string; avatar_url: string | null } | null;
   reply:
     | { id: string; content: string; is_public: boolean; created_at: string; updated_at: string }
@@ -47,6 +51,10 @@ export function toInboxMessage(row: Row): InboxMessage {
           updatedAt: reply.updated_at,
         }
       : null,
+    archivedAt: row.archived_at,
+    reaction: row.reaction,
+    prompt: row.prompt,
+    flagged: row.is_flagged,
   };
 }
 
@@ -57,7 +65,7 @@ export function toInboxMessage(row: Row): InboxMessage {
 export async function listInbox(
   supabase: Client,
   userId: string,
-  opts: { filter?: "all" | "unread" | "answered"; limit?: number; cursor?: string },
+  opts: { filter?: "all" | "unread" | "answered" | "archived"; limit?: number; cursor?: string },
 ): Promise<{ messages: InboxMessage[]; nextCursor: string | null }> {
   const limit = opts.limit ?? 20;
   let query = supabase
@@ -67,6 +75,8 @@ export async function listInbox(
     .order("created_at", { ascending: false })
     .limit(limit + 1);
 
+  // Archived messages only appear under the archive filter.
+  query = opts.filter === "archived" ? query.not("archived_at", "is", null) : query.is("archived_at", null);
   if (opts.filter === "unread") query = query.eq("is_read", false);
   if (opts.cursor) query = query.lt("created_at", opts.cursor);
 

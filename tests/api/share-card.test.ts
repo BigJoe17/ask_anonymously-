@@ -34,11 +34,18 @@ vi.mock("@/lib/share/answer-card", () => {
       state.rendered.push({ content, format: "invite", init });
       return png(init);
     },
+    renderPromptCard: (content: unknown, theme: string, init?: ResponseInit) => {
+      state.rendered.push({ content, format: `prompt:${theme}`, init });
+      return png(init);
+    },
+    parseCardTheme: (v: string | null) => (v === "night" || v === "sun" ? v : "lilac"),
   };
 });
 
 const { GET } = await import("@/app/api/messages/[id]/card/route");
-const { GET: getPoster } = await import("@/app/api/profile/card/route");
+const { GET: getPosterRoute } = await import("@/app/api/profile/card/route");
+const getPoster = (query = "") =>
+  getPosterRoute(new NextRequest(new URL(`/api/profile/card${query}`, "http://localhost:3000")));
 
 const get = (id: string, query = "") =>
   GET(new NextRequest(new URL(`/api/messages/${id}/card${query}`, "http://localhost:3000")), {
@@ -158,5 +165,39 @@ describe("GET /api/profile/card", () => {
     ]);
     const filters = state.userClient.calls.filter((c) => c.method === "eq").map((c) => c.args);
     expect(filters).toEqual([["id", ALICE]]);
+  });
+});
+
+describe("card options", () => {
+  it("passes the chosen theme through and can leave the handle off", async () => {
+    const res = await get(MESSAGE, "?answer=1&theme=night&handle=0");
+    expect(res.status).toBe(200);
+    expect(state.rendered[0].content).toEqual({
+      question: "Favourite colour?",
+      answer: "Purple!",
+      username: null,
+      link: "http://localhost:3000",
+    });
+  });
+
+  it("renders a prompt poster whose QR opens the profile on that prompt", async () => {
+    state.userClient = fakeSupabase({
+      tables: { profiles: { data: { username: "alice", display_name: "Alice" }, error: null } },
+    });
+    const res = await getPoster("?prompt=admire-about-me&theme=sun");
+    expect(res.status).toBe(200);
+    expect(state.rendered[0].format).toBe("prompt:sun");
+    expect(state.rendered[0].content).toMatchObject({
+      displayName: "Alice",
+      link: "http://localhost:3000/u/alice?p=admire-about-me",
+      prompt: "What is one thing you admire about me?",
+    });
+  });
+
+  it("rejects prompts that aren't in the catalogue, before rate limiting or rendering", async () => {
+    const res = await getPoster("?prompt=made-up-prompt");
+    expect(res.status).toBe(404);
+    expect(state.rateLimitChecks).toEqual([]);
+    expect(state.rendered).toHaveLength(0);
   });
 });

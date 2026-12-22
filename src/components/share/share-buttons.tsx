@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { CheckIcon, DownloadIcon, LinkIcon, Loader2Icon, MoreHorizontalIcon } from "lucide-react";
+import { CheckIcon, CircleDashedIcon, DownloadIcon, LinkIcon, Loader2Icon, MoreHorizontalIcon } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { FacebookIcon, InstagramIcon, SnapchatIcon, TelegramIcon, WhatsAppIcon, XIcon } from "./brand-icons";
@@ -22,21 +22,51 @@ type Props = {
   className?: string;
 };
 
-type Busy = "instagram" | "save" | "more" | null;
+type Busy = "instagram" | "status" | "save" | "more" | null;
 
 /**
  * One row of share targets. Platforms with a web share URL (WhatsApp, X,
  * Facebook, Telegram, Snapchat) open it directly. Instagram has no web share
  * URL, so the image goes through the device share sheet (where Instagram
  * Stories appears on phones), or is saved with the link copied for a Link sticker.
+ * WhatsApp Status works the same way: there's no web URL that posts a status,
+ * so the image goes through the share sheet ("My status") or is saved.
+ *
+ * Sharing to WhatsApp is not anonymous: friends see who shared the link. The
+ * anonymity is in what people send back through ASKLY.
  */
 export function ShareButtons({ url, text, image, className }: Props) {
   const [busy, setBusy] = useState<Busy>(null);
   const [copied, setCopied] = useState(false);
 
-  const encoded = { url: encodeURIComponent(url), text: encodeURIComponent(text), both: encodeURIComponent(`${text} ${url}`) };
+  const encoded = {
+    url: encodeURIComponent(url),
+    text: encodeURIComponent(text),
+    both: encodeURIComponent(`${text} ${url}`),
+    // WhatsApp keeps line breaks, and a link on its own line gets a preview.
+    whatsapp: encodeURIComponent(`${text}\n\n${url}`),
+  };
 
-  const open = (href: string) => window.open(href, "_blank", "noopener,noreferrer");
+  /**
+   * Opens a share URL in a new tab. "noopener" would make window.open return
+   * null even on success, so the opener is cut by hand instead; that keeps a
+   * blocked pop-up detectable, and then the message is copied as a fallback.
+   */
+  const open = (href: string, platform: string) => {
+    const tab = window.open(href, "_blank");
+    if (tab) {
+      tab.opener = null;
+      return;
+    }
+    void navigator.clipboard
+      .writeText(`${text} ${url}`)
+      .then(() =>
+        toast.error(`Couldn't open ${platform}`, {
+          description: "Your message and link are copied. Open the app and paste them.",
+        }),
+      )
+      .catch(() => toast.error(`Couldn't open ${platform}. Allow pop-ups for this site and try again.`));
+  };
 
   const copy = async (quiet = false) => {
     try {
@@ -102,6 +132,26 @@ export function ShareButtons({ url, text, image, className }: Props) {
       });
     });
 
+  const shareToWhatsAppStatus = () =>
+    run("status", async () => {
+      const file = await fetchImage();
+      if (!file) return;
+      if (canShareFile(file)) {
+        // The caption isn't always carried over, so have the link ready to paste.
+        await copy(true);
+        await navigator.share({ files: [file], text: `${text} ${url}` });
+        return;
+      }
+      save(file);
+      const copiedNow = await copy(true);
+      toast.success("Image saved", {
+        description: `Open WhatsApp → Updates → add a status → pick the image${
+          copiedNow ? ", then paste your link in the caption" : ""
+        }.`,
+        duration: 9000,
+      });
+    });
+
   const saveImage = () =>
     run("save", async () => {
       const file = await fetchImage();
@@ -134,8 +184,20 @@ export function ShareButtons({ url, text, image, className }: Props) {
       label: "WhatsApp",
       icon: <WhatsAppIcon className="size-5" />,
       bg: "bg-[#25D366] text-white",
-      onClick: () => open(`https://wa.me/?text=${encoded.both}`),
+      onClick: () => open(`https://wa.me/?text=${encoded.whatsapp}`, "WhatsApp"),
     },
+    ...(image
+      ? [
+          {
+            key: "whatsapp-status",
+            label: "WA Status",
+            icon: <CircleDashedIcon className="size-5" strokeWidth={2.5} />,
+            bg: "bg-[#128C7E] text-white",
+            onClick: shareToWhatsAppStatus,
+            busy: busy === "status",
+          },
+        ]
+      : []),
     {
       key: "instagram",
       label: "Instagram",
@@ -149,28 +211,28 @@ export function ShareButtons({ url, text, image, className }: Props) {
       label: "Snapchat",
       icon: <SnapchatIcon className="size-5" />,
       bg: "bg-[#FFFC00] text-black",
-      onClick: () => open(`https://www.snapchat.com/scan?attachmentUrl=${encoded.url}`),
+      onClick: () => open(`https://www.snapchat.com/scan?attachmentUrl=${encoded.url}`, "Snapchat"),
     },
     {
       key: "x",
       label: "X",
       icon: <XIcon className="size-4" />,
       bg: "bg-black text-white dark:bg-white dark:text-black",
-      onClick: () => open(`https://x.com/intent/post?text=${encoded.text}&url=${encoded.url}`),
+      onClick: () => open(`https://x.com/intent/post?text=${encoded.text}&url=${encoded.url}`, "X"),
     },
     {
       key: "facebook",
       label: "Facebook",
       icon: <FacebookIcon className="size-5" />,
       bg: "bg-[#1877F2] text-white",
-      onClick: () => open(`https://www.facebook.com/sharer/sharer.php?u=${encoded.url}`),
+      onClick: () => open(`https://www.facebook.com/sharer/sharer.php?u=${encoded.url}`, "Facebook"),
     },
     {
       key: "telegram",
       label: "Telegram",
       icon: <TelegramIcon className="size-5" />,
       bg: "bg-[#26A5E4] text-white",
-      onClick: () => open(`https://t.me/share/url?url=${encoded.url}&text=${encoded.text}`),
+      onClick: () => open(`https://t.me/share/url?url=${encoded.url}&text=${encoded.text}`, "Telegram"),
     },
     {
       key: "copy",

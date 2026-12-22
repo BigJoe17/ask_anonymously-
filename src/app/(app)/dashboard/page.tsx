@@ -2,7 +2,7 @@ import { PushPrompt } from "@/components/push/push-prompt";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { InboxIcon, PauseCircleIcon, SettingsIcon } from "lucide-react";
+import { ArrowRightIcon, InboxIcon, PauseCircleIcon, SettingsIcon, SparklesIcon } from "lucide-react";
 import { ShareLinkCard } from "@/components/dashboard/share-link-card";
 import { LiveStats } from "@/components/dashboard/live-stats";
 import { RecentMessages } from "@/components/dashboard/recent-messages";
@@ -11,6 +11,7 @@ import { UserAvatar } from "@/components/shared/user-avatar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { requireViewer } from "@/lib/auth/session";
 import { profileUrl } from "@/lib/env";
+import { activeCampaign, dailyPrompt } from "@/lib/prompts";
 import { qrSvgDataUrl } from "@/lib/share/qr";
 import { getInboxStats, listInbox } from "@/lib/services/inbox";
 import { createClient } from "@/lib/supabase/server";
@@ -36,6 +37,8 @@ async function Dashboard() {
   const name = profile.display_name || profile.username;
   const link = profileUrl(profile.username);
   const qr = await qrSvgDataUrl(link);
+  const now = new Date();
+  const campaign = activeCampaign(now);
 
   return (
     <div className="space-y-6 animate-pop">
@@ -62,6 +65,21 @@ async function Dashboard() {
 
       <ShareLinkCard url={link} username={profile.username} qr={qr} />
       <PushPrompt />
+      <Link
+        href="/discover"
+        className="nb-press flex items-center gap-4 rounded-2xl border-2 bg-card p-4 shadow-nb"
+      >
+        <span className="grid size-11 shrink-0 place-items-center rounded-xl border-2 border-[#111] bg-sun text-xl text-[#111]">
+          {campaign ? <span aria-hidden>{campaign.emoji}</span> : <SparklesIcon className="size-5" />}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-xs font-bold tracking-wider text-muted-foreground uppercase">
+            {campaign ? "Seasonal prompts" : "Prompt of the day"}
+          </span>
+          <span className="line-clamp-2 font-bold">{campaign ? campaign.title : dailyPrompt(now).text}</span>
+        </span>
+        <ArrowRightIcon className="size-5 shrink-0" aria-hidden />
+      </Link>
       <LiveStats total={stats.total} unread={stats.unread} answered={stats.answered} />
 
       <div className="grid grid-cols-2 gap-3">

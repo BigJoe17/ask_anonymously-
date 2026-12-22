@@ -105,17 +105,34 @@ export const sendMessageSchema = z.object({
   captchaToken: z.string().max(4096).optional(),
   // Honeypot: real users never see or fill this field.
   website: z.string().max(200).optional(),
+  // The prompt being answered, by id only: the server looks up its text.
+  promptId: z
+    .string()
+    .regex(/^[a-z0-9-]{1,64}$/, "Unknown prompt.")
+    .optional(),
 });
 export type SendMessageInput = z.input<typeof sendMessageSchema>;
 
 export const listMessagesSchema = z.object({
-  filter: z.enum(["all", "unread", "answered"]).default("all"),
+  // "all" is the inbox (everything not archived); "archived" is the archive.
+  filter: z.enum(["all", "unread", "answered", "archived"]).default("all"),
   limit: z.coerce.number().int().min(1).max(50).default(20),
   // ISO timestamp of the oldest message already loaded.
   cursor: z.iso.datetime({ offset: true }).optional(),
 });
 
-export const updateMessageSchema = z.object({ isRead: z.boolean() });
+export const REACTIONS = ["love", "laugh", "wow", "sad", "fire", "eyes"] as const;
+export type Reaction = (typeof REACTIONS)[number];
+
+export const updateMessageSchema = z
+  .object({
+    isRead: z.boolean(),
+    archived: z.boolean(),
+    // null clears the reaction.
+    reaction: z.enum(REACTIONS).nullable(),
+  })
+  .partial()
+  .refine((v) => Object.keys(v).length > 0, "Nothing to update.");
 
 export const replySchema = z.object({
   content: text(LIMITS.replyMax, "Reply"),

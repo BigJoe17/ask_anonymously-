@@ -12,13 +12,15 @@ Built with Next.js 16 (App Router, Cache Components), TypeScript, Tailwind CSS v
 | --- | --- |
 | Auth | Email/password sign-up, login, logout, email verification, password reset, protected routes |
 | Public profile `/u/[username]` | Avatar, name, bio, anonymous/identified toggle, send form, confirmation state. Answers are never listed here; they are only reachable through links the owner shares |
-| Inbox `/inbox` | Live updates, unread indicators, All/Unread/Answered filters, pagination, reply (public or private), mark read/unread, delete, report, block, loading skeletons, empty states, confirmation dialogs |
+| Inbox `/inbox` | Live updates, unread indicators, All/Unread/Answered/Archived filters, pagination, reply (public or private), private emoji reactions, archive/restore (with undo), mark read/unread, delete, report, block, loading skeletons, empty states, confirmation dialogs. Messages sent in reply to a prompt show that prompt. Messages that automatic checks think are abusive arrive hidden behind a warning |
+| Discover `/discover` | Prompt of the day, the active seasonal campaign, and about 35 suggested questions in seven categories (personal, honest opinions, friends & relationships, confessions, life & growth, funny & random, end of year). Each one can be shared as a themed story poster or link; the link opens your profile with the question on top, and answers arrive in your normal inbox |
+| Seasonal campaign | "Before the Year Ends, Tell Me Something." (Year in Review 2026) with six ready-made prompts, on Discover and the dashboard. It's configuration, not a separate system: see `CAMPAIGNS` in `src/lib/prompts.ts` to turn it off, change its dates or add the next one |
 | Notifications | Web Push alerts for new messages on phones and desktops (Android, desktop browsers, and iPhone/iPad once added to the home screen). Turned on from the dashboard prompt or **Settings → Notifications**. The alert only says a message arrived, never its text or sender. Installable as an app via the web manifest |
-| Sharing | One-tap sharing to WhatsApp, Instagram, Snapchat, X, Facebook, Telegram, copy link or the device share sheet. Story cards (1080×1920) of a question, optionally with your answer, and a "send me anonymous messages" poster, both with a QR code to your profile; printable QR download; designed link previews for profiles and public answers (`/u/[username]/a/[id]`). Cards never show the sender |
+| Sharing | One-tap sharing to WhatsApp, WhatsApp Status (through the device share sheet, or the image is saved with instructions), Instagram, Snapchat, X, Facebook, Telegram, copy link or the device share sheet. If a pop-up is blocked, the message and link are copied instead. Story cards (1080×1920) of a question, optionally with your answer, in five colour themes and optionally without your username; prompt posters; and a "send me anonymous messages" poster, all with a QR code to your profile; printable QR download; designed link previews for profiles and public answers (`/u/[username]/a/[id]`). Cards never show the sender |
 | Emails | Branded HTML templates for every Supabase Auth email (confirm, reset, email change, magic link, invite, reauthentication code, security notices); see "Email templates" below |
 | Dashboard `/dashboard` | Share link with copy/native share, live stats (total, unread, answered), recent messages |
 | Settings `/settings` | Display name, username, bio, avatar upload, privacy (pause inbox, allow anonymous/identified, show answers), blocked senders, change password, delete account |
-| Safety | Reports with moderator queue (`/moderation`), silent blocks, database-backed rate limits, spam heuristics, honeypot, duplicate detection, optional Cloudflare Turnstile CAPTCHA |
+| Safety | Reports with moderator queue (`/moderation`), silent blocks, database-backed rate limits, spam heuristics, dangerous-link rejection (script/data URLs, bare IPs, look-alike punycode domains, URL shorteners, credentials in URLs, executable downloads), abuse flagging (threats, self-harm incitement, slurs, sexual harassment; flagged rather than rejected), honeypot, duplicate detection, optional Cloudflare Turnstile CAPTCHA |
 | UX | Purple/lavender brand, dark mode, mobile-first with bottom tab bar, accessible components, reduced-motion support |
 
 ---
@@ -63,15 +65,15 @@ All endpoints return `{ ok: true, data }` or `{ ok: false, error: { code, messag
 
 | Method & path | Auth | Purpose |
 | --- | --- | --- |
-| `POST /api/messages` | Optional (required for `identified`) | Send a message to `username` |
-| `GET /api/messages?filter=&cursor=&limit=` | Required | List your inbox |
+| `POST /api/messages` | Optional (required for `identified`) | Send a message to `username`, optionally answering `promptId` (the server looks up the prompt's text) |
+| `GET /api/messages?filter=&cursor=&limit=` | Required | List your inbox. `filter` is `all` (not archived), `unread`, `answered` or `archived` |
 | `GET /api/messages/[id]` | Required | Get one of your messages |
-| `PATCH /api/messages/[id]` | Required | `{ isRead }` |
+| `PATCH /api/messages/[id]` | Required | Any of `{ isRead, archived, reaction }`. `reaction` is one of `love laugh wow sad fire eyes`, or `null` to clear it. Archiving also marks the message read |
 | `DELETE /api/messages/[id]` | Required | Delete one of your messages |
 | `POST /api/messages/[id]/reply` | Required | Create or update your reply `{ content, isPublic }` |
 | `DELETE /api/messages/[id]/reply` | Required | Remove your reply |
-| `GET /api/messages/[id]/card?answer=1` | Required | PNG story card of your message (`answer=1` adds your reply). Private, uncached, rate limited |
-| `GET /api/profile/card` | Required | PNG "send me anonymous messages" story poster with a QR code. Private, uncached, rate limited |
+| `GET /api/messages/[id]/card?answer=1&theme=&handle=0` | Required | PNG story card of your message (`answer=1` adds your reply, `theme` is `lilac sun mint blush night`, `handle=0` leaves your username off). Private, uncached, rate limited |
+| `GET /api/profile/card?prompt=&theme=` | Required | PNG "send me anonymous messages" story poster with a QR code, or a poster for one prompt. Private, uncached, rate limited |
 | `POST /api/reports` | Required | `{ messageId, reason, details?, blockSender? }` |
 | `PATCH /api/reports/[id]` | Moderator | `{ status, deleteMessage? }` |
 | `POST /api/blocks` / `GET /api/blocks` | Required | Block a message's sender / list blocks |
@@ -93,6 +95,8 @@ All endpoints return `{ ok: true, data }` or `{ ok: false, error: { code, messag
 - **Blocks are silent.** Messages from blocked senders are dropped and the sender gets the same success response. Anonymous blocks use a recipient-scoped identifier derived from the IP hash, so they're best-effort: a different network gets through, and people sharing a network may be blocked together.
 - **Reports** snapshot the message content server-side (a trigger; clients can't forge it), so moderators can still review after the recipient deletes it.
 - **Rate limits** are stored in Postgres, so they hold across serverless instances: per IP, per IP+recipient, per recipient, per user, and for replies, reports, blocks and profile changes. Keys are HMAC'd. The limiter fails closed.
+- **Prompts can't be forged.** Visitors send only a prompt id; the server copies the prompt's text from the catalogue in code. Unknown ids are dropped (the message still arrives, without a prompt), so a crafted link can't put words in the recipient's mouth.
+- **Reactions, archive and flags.** Recipients may update `archived_at` and `reaction` on their own messages (column grants plus the existing recipient-only policy). `is_flagged`, `prompt_id` and `prompt` are set only by `submit_message()`. Reactions are never shown to senders or the public.
 - **Realtime** uses `postgres_changes`, which enforces the same SELECT policies, so clients only receive their own rows.
 - **Not untraceable.** The app tells senders plainly that anonymous messages are private to the recipient but not untraceable.
 
@@ -226,5 +230,7 @@ The build doesn't need Supabase credentials. Pages that need data show a clear e
 
 - Anonymous blocking is IP-based and best-effort (see Security model).
 - Rate limiting uses fixed windows in Postgres. At high scale, consider Redis/Upstash.
-- Moderation is a basic queue. There's no automated content classification yet.
+- Moderation is a basic queue. Automated checks are a word-pattern list and link rules, not a machine-learning classifier, and they only cover English. Flagged messages are hidden, not removed, and nothing is sent to moderators automatically.
+- **WhatsApp notifications aren't implemented.** Sending WhatsApp messages from a server needs the WhatsApp Business Platform (Meta-approved business account, verified phone number, approved message templates, paid per conversation) and storing users' phone numbers. That isn't set up, so new-message alerts use free Web Push instead. Sharing to WhatsApp and WhatsApp Status works without it.
+- WhatsApp Status sharing relies on the device share sheet (Android, iOS Safari). On desktop the image is saved instead, with steps to post it.
 - Push notifications are best-effort (`after()` isn't retried). There are no email notifications for new messages.

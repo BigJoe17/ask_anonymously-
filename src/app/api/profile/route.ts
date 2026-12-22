@@ -18,8 +18,6 @@ export const PATCH = handle(async (request: NextRequest) => {
   if (!parsed.success) return validationFailed(parsed.error);
   const input = parsed.data;
 
-  if (!(await checkRateLimits([["profileUpdate", user.id]]))) return rateLimited();
-
   if (input.avatarUrl) {
     const prefix = `${getPublicEnv().supabaseUrl}/storage/v1/object/public/avatars/${user.id}/`;
     if (!input.avatarUrl.startsWith(prefix)) {
@@ -27,11 +25,12 @@ export const PATCH = handle(async (request: NextRequest) => {
     }
   }
 
-  const { data: current, error: currentError } = await supabase
-    .from("profiles")
-    .select("username")
-    .eq("id", user.id)
-    .single();
+  // Independent lookups run together so a toggle saves in one round trip.
+  const [allowed, { data: current, error: currentError }] = await Promise.all([
+    checkRateLimits([["profileUpdate", user.id]]),
+    supabase.from("profiles").select("username").eq("id", user.id).single(),
+  ]);
+  if (!allowed) return rateLimited();
   if (currentError) throw new Error(currentError.message);
 
   if (input.username && input.username !== current.username) {

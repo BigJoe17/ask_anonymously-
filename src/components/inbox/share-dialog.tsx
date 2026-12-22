@@ -3,8 +3,10 @@
 import { useState } from "react";
 import { ImageOffIcon, Loader2Icon } from "lucide-react";
 import { ShareButtons } from "@/components/share/share-buttons";
+import { ThemePicker } from "@/components/share/theme-picker";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
+import type { CardTheme } from "@/lib/share/themes";
 import type { InboxMessage } from "@/lib/types";
 
 type Props = {
@@ -24,12 +26,16 @@ type Props = {
 export function ShareDialog({ message, username, showAnswers, open, onOpenChange }: Props) {
   const hasReply = Boolean(message.reply);
   const [includeAnswer, setIncludeAnswer] = useState(hasReply);
+  const [theme, setTheme] = useState<CardTheme>("lilac");
+  const [showHandle, setShowHandle] = useState(true);
   const [loaded, setLoaded] = useState<{ src: string; ok: boolean } | null>(null);
 
   const withAnswer = includeAnswer && hasReply;
   // The reply's updatedAt busts the browser cache when the answer is edited.
   const src = `/api/messages/${message.id}/card?${new URLSearchParams({
     ...(withAnswer ? { answer: "1" } : {}),
+    ...(theme !== "lilac" ? { theme } : {}),
+    ...(showHandle ? {} : { handle: "0" }),
     v: message.reply?.updatedAt ?? "0",
   })}`;
   const status = loaded?.src !== src ? "loading" : loaded.ok ? "ready" : "error";
@@ -72,6 +78,16 @@ export function ShareDialog({ message, username, showAnswers, open, onOpenChange
             </div>
           ) : null}
         </div>
+
+        <ThemePicker value={theme} onChange={setTheme} />
+
+        <label className="flex items-center justify-between gap-3 rounded-2xl border-2 px-3.5 py-2.5">
+          <span className="text-sm">
+            <span className="font-medium">Show my @username</span>
+            <span className="block text-xs text-muted-foreground">Turn off for a card without your handle or profile QR.</span>
+          </span>
+          <Switch checked={showHandle} onCheckedChange={setShowHandle} aria-label="Show my username" />
+        </label>
 
         {hasReply ? (
           <label className="flex items-center justify-between gap-3 rounded-2xl border-2 px-3.5 py-2.5">

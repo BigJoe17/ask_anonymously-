@@ -1,8 +1,10 @@
 "use client";
 
-import { CornerDownRightIcon, GlobeIcon, LockIcon } from "lucide-react";
+import { useState } from "react";
+import { CornerDownRightIcon, EyeOffIcon, GlobeIcon, LockIcon, SparklesIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { timeAgo } from "@/lib/format";
+import { REACTION_META } from "@/lib/reactions";
 import type { InboxMessage } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { SenderLabel } from "./sender-label";
@@ -16,6 +18,9 @@ export function MessageCard({
   onOpen: (message: InboxMessage) => void;
   isNew?: boolean;
 }) {
+  // Flagged messages start hidden; revealing one here is per-visit only.
+  const [revealed, setRevealed] = useState(false);
+  const hidden = message.flagged && !revealed;
   return (
     <article
       className={cn(
@@ -43,7 +48,29 @@ export function MessageCard({
           </time>
         </div>
       </div>
+      {message.prompt ? (
+        <p className="pointer-events-none relative z-10 mt-3 flex items-start gap-1.5 rounded-lg border-2 border-dashed border-current/40 px-2.5 py-1.5 text-xs font-bold">
+          <SparklesIcon className="mt-px size-3.5 shrink-0" aria-hidden />
+          <span className="line-clamp-2">Replying to: {message.prompt}</span>
+        </p>
+      ) : null}
+      {hidden ? (
+        <div className="relative z-10 mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border-2 border-dashed border-destructive/60 bg-destructive/5 px-3 py-2.5 text-sm">
+          <span className="flex items-center gap-2 font-medium">
+            <EyeOffIcon className="size-4 shrink-0 text-destructive" aria-hidden />
+            Hidden — this may contain abusive language.
+          </span>
+          <button
+            type="button"
+            onClick={() => setRevealed(true)}
+            className="rounded-lg border-2 px-2.5 py-1 text-xs font-bold hover:bg-muted"
+          >
+            Show anyway
+          </button>
+        </div>
+      ) : null}
       <p
+        hidden={hidden}
         className={cn(
           "pointer-events-none relative z-10 mt-3 line-clamp-4 text-base leading-relaxed font-medium break-words whitespace-pre-line",
           !message.isRead && "font-bold",
@@ -51,6 +78,15 @@ export function MessageCard({
       >
         {message.content}
       </p>
+      {message.reaction ? (
+        <span
+          className="pointer-events-none absolute -right-2 -bottom-3 z-10 grid size-9 place-items-center rounded-full border-2 border-[#111] bg-card text-lg shadow-nb-sm"
+          role="img"
+          aria-label={`You reacted: ${REACTION_META[message.reaction].label}`}
+        >
+          {REACTION_META[message.reaction].emoji}
+        </span>
+      ) : null}
       {message.reply ? (
         <div className="pointer-events-none relative z-10 mt-3 flex gap-2 rounded-xl border-t-2 border-dashed border-current/40 px-1 pt-3 text-sm font-medium">
           <CornerDownRightIcon className="mt-0.5 size-4 shrink-0 text-foreground" />

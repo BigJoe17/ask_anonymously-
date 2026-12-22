@@ -2,13 +2,17 @@
 
 import { useState } from "react";
 import {
+  ArchiveIcon,
+  ArchiveRestoreIcon,
   BanIcon,
+  EyeOffIcon,
   FlagIcon,
   Loader2Icon,
   MailIcon,
   MoreHorizontalIcon,
   SendIcon,
   Share2Icon,
+  SparklesIcon,
   Trash2Icon,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -26,8 +30,9 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { apiFetch } from "@/lib/api/client";
 import { formatDateTime } from "@/lib/format";
+import { REACTION_META } from "@/lib/reactions";
 import type { InboxMessage, InboxReply } from "@/lib/types";
-import { LIMITS } from "@/lib/validation/schemas";
+import { LIMITS, REACTIONS, type Reaction } from "@/lib/validation/schemas";
 import { cn } from "@/lib/utils";
 import { ConfirmDialog, ReportDialog } from "./message-actions";
 import { SenderLabel } from "./sender-label";
@@ -50,8 +55,49 @@ export function MessageDialog({ message, onOpenChange, onUpdate, onDelete, usern
   const [confirm, setConfirm] = useState<"delete" | "block" | "unreply" | null>(null);
   const [reportOpen, setReportOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
+  const [revealed, setRevealed] = useState(false);
 
   if (!message) return null;
+  const hidden = message.flagged && !revealed;
+
+  const react = async (reaction: Reaction) => {
+    const next = message.reaction === reaction ? null : reaction;
+    onUpdate({ ...message, reaction: next });
+    const res = await apiFetch(`/api/messages/${message.id}`, { method: "PATCH", json: { reaction: next } });
+    if (!res.ok) {
+      onUpdate(message);
+      toast.error(res.error.message);
+    }
+  };
+
+  const setArchived = async (archived: boolean) => {
+    const optimistic = {
+      ...message,
+      archivedAt: archived ? new Date().toISOString() : null,
+      isRead: archived ? true : message.isRead,
+    };
+    onUpdate(optimistic);
+    onOpenChange(false);
+    const res = await apiFetch<{ archivedAt: string | null; isRead: boolean }>(`/api/messages/${message.id}`, {
+      method: "PATCH",
+      json: { archived },
+    });
+    if (!res.ok) {
+      onUpdate(message);
+      toast.error(res.error.message);
+      return;
+    }
+    onUpdate({ ...optimistic, archivedAt: res.data.archivedAt, isRead: res.data.isRead });
+    toast.success(archived ? "Archived" : "Moved back to your inbox", {
+      action: archived ? { label: "Undo", onClick: () => void undoArchive() } : undefined,
+    });
+  };
+
+  const undoArchive = async () => {
+    const res = await apiFetch(`/api/messages/${message.id}`, { method: "PATCH", json: { archived: false } });
+    if (res.ok) onUpdate({ ...message, archivedAt: null });
+    else toast.error(res.error.message);
+  };
 
   const setRead = async (isRead: boolean) => {
     onUpdate({ ...message, isRead });
@@ -129,9 +175,28 @@ export function MessageDialog({ message, onOpenChange, onUpdate, onDelete, usern
             <DialogDescription className="sr-only">
               {message.senderMode === "anonymous" ? "Anonymous message" : "Message from an identified sender"}
             </DialogDescription>
-            <p className="text-center font-display text-xl leading-snug break-words whitespace-pre-line sm:text-2xl">
-              {message.content}
-            </p>
+            {message.prompt ? (
+              <p className="mx-auto mb-4 flex w-fit max-w-full items-start gap-1.5 rounded-full border-2 border-[#111] bg-card px-3 py-1 text-xs font-bold text-foreground">
+                <SparklesIcon className="mt-px size-3.5 shrink-0" aria-hidden />
+                <span className="line-clamp-2">{message.prompt}</span>
+              </p>
+            ) : null}
+            {hidden ? (
+              <div className="mx-auto max-w-sm rounded-2xl border-2 border-[#111] bg-card p-4 text-center text-foreground shadow-nb-sm">
+                <EyeOffIcon className="mx-auto size-6 text-destructive" aria-hidden />
+                <p className="mt-2 text-sm font-bold">This message may contain abusive language.</p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  It was hidden automatically. You can report or block the sender without reading it.
+                </p>
+                <Button variant="outline" size="sm" className="mt-3" onClick={() => setRevealed(true)}>
+                  Show message
+                </Button>
+              </div>
+            ) : (
+              <p className="text-center font-display text-xl leading-snug break-words whitespace-pre-line sm:text-2xl">
+                {message.content}
+              </p>
+            )}
           </div>
 
           <div className="space-y-5 bg-background px-5 pt-5 pb-6 sm:px-6">
@@ -160,6 +225,10 @@ export function MessageDialog({ message, onOpenChange, onUpdate, onDelete, usern
                     <DropdownMenuItem onSelect={() => setRead(!message.isRead)}>
                       <MailIcon /> Mark as {message.isRead ? "unread" : "read"}
                     </DropdownMenuItem>
+                    <DropdownMenuItem onSelect={() => setArchived(!message.archivedAt)}>
+                      {message.archivedAt ? <ArchiveRestoreIcon /> : <ArchiveIcon />}
+                      {message.archivedAt ? "Move to inbox" : "Archive"}
+                    </DropdownMenuItem>
                     <DropdownMenuItem onSelect={() => setConfirm("block")}>
                       <BanIcon /> Block sender
                     </DropdownMenuItem>
@@ -173,6 +242,30 @@ export function MessageDialog({ message, onOpenChange, onUpdate, onDelete, usern
                   </DropdownMenuContent>
                 </DropdownMenu>
               </div>
+            </div>
+
+            {/* Reactions: private to the recipient */}
+            <div role="group" aria-label="React to this message" className="flex flex-wrap items-center gap-1.5">
+              {REACTIONS.map((key) => {
+                const active = message.reaction === key;
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    aria-pressed={active}
+                    aria-label={REACTION_META[key].label}
+                    title={REACTION_META[key].label}
+                    onClick={() => react(key)}
+                    className={cn(
+                      "grid size-10 place-items-center rounded-full border-2 text-lg transition-[transform,background-color] duration-150 active:scale-90",
+                      active ? "border-[#111] bg-sun shadow-nb-sm" : "border-transparent hover:border-border hover:bg-muted",
+                    )}
+                  >
+                    {REACTION_META[key].emoji}
+                  </button>
+                );
+              })}
+              <span className="ml-auto text-xs text-muted-foreground">Only you see reactions</span>
             </div>
 
             {/* Reply composer */}

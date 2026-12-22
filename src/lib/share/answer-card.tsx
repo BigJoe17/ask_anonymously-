@@ -3,6 +3,9 @@ import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import type { ReactElement } from "react";
 import { displayUrl, qrSvgDataUrl } from "./qr";
+import { CARD_THEMES, type CardTheme } from "./themes";
+
+export { parseCardTheme, type CardTheme } from "./themes";
 
 /**
  * Renders shareable question/answer cards as PNGs with next/og (Satori).
@@ -23,7 +26,8 @@ export type CardFormat = keyof typeof CARD_FORMATS;
 export type CardContent = {
   question: string;
   answer?: string | null;
-  username: string;
+  /** null leaves the handle off the card (the QR then points to the home page). */
+  username: string | null;
   /** Absolute URL of the profile; printed on the card and encoded in its QR code. */
   link: string;
 };
@@ -43,8 +47,8 @@ const LILAC = "#A388EE";
 const SUN = "#FFD23F";
 
 /** Thick black outline plus a hard, unblurred offset shadow. */
-function brutal(border: number, offset: number) {
-  return { border: `${border}px solid ${INK}`, boxShadow: `${offset}px ${offset}px 0 ${INK}` };
+function brutal(border: number, offset: number, shadow: string = INK) {
+  return { border: `${border}px solid ${INK}`, boxShadow: `${offset}px ${offset}px 0 ${shadow}` };
 }
 
 /** Shrinks type as text gets longer so long questions still fit. */
@@ -95,10 +99,25 @@ async function render(element: ReactElement, format: CardFormat, init?: Response
 }
 
 /** A question (and optionally your answer) as a story or link-preview card. */
-export async function renderAnswerCard(content: CardContent, format: CardFormat, init?: ResponseInit) {
+export async function renderAnswerCard(
+  content: CardContent,
+  format: CardFormat,
+  init?: ResponseInit,
+  theme: CardTheme = "lilac",
+) {
   if (format === "og") return render(<OgCard {...content} />, format, init);
   const qr = await qrSvgDataUrl(content.link);
-  return render(<StoryCard {...content} qr={qr} />, format, init);
+  return render(<StoryCard {...content} qr={qr} theme={theme} />, format, init);
+}
+
+/** A prompt ("What's one thing you admire about me?") as a story poster. */
+export async function renderPromptCard(
+  content: ProfileCardContent & { prompt: string; kicker?: string | null },
+  theme: CardTheme = "lilac",
+  init?: ResponseInit,
+) {
+  const qr = await qrSvgDataUrl(content.link, { margin: 0 });
+  return render(<PromptCard {...content} qr={qr} theme={theme} />, "story", init);
 }
 
 /** "Send me anonymous messages" story poster built around a big QR code. */
@@ -116,13 +135,13 @@ export async function renderProfileOgCard(content: ProfileCardContent, init?: Re
 const DISPLAY = "Display";
 const BODY = "Body";
 
-function Wordmark({ size }: { size: number }) {
+function Wordmark({ size, inverted = false }: { size: number; inverted?: boolean }) {
   return (
     <div
       style={{
         display: "flex",
-        backgroundColor: INK,
-        color: PAPER,
+        backgroundColor: inverted ? PAPER : INK,
+        color: inverted ? INK : PAPER,
         fontFamily: DISPLAY,
         fontSize: size,
         padding: `${Math.round(size * 0.18)}px ${Math.round(size * 0.4)}px`,
@@ -134,7 +153,8 @@ function Wordmark({ size }: { size: number }) {
   );
 }
 
-function StoryCard({ question, answer, username, link, qr }: CardContent & { qr: string }) {
+function StoryCard({ question, answer, username, link, qr, theme }: CardContent & { qr: string; theme: CardTheme }) {
+  const t = CARD_THEMES[theme];
   const q = tidy(question);
   const a = answer ? tidy(answer) : null;
   const questionSize = fitFontSize(q, [[40, 64], [90, 54], [160, 46], [260, 40]], 34);
@@ -149,14 +169,14 @@ function StoryCard({ question, answer, username, link, qr }: CardContent & { qr:
         flexDirection: "column",
         alignItems: "center",
         justifyContent: "space-between",
-        backgroundColor: LILAC,
+        backgroundColor: t.bg,
         padding: "130px 80px 120px",
         fontFamily: BODY,
         color: INK,
       }}
     >
       <div style={{ display: "flex", width: "100%" }}>
-        <Wordmark size={52} />
+        <Wordmark size={52} inverted={t.onBg !== INK} />
       </div>
 
       <div style={{ display: "flex", flexDirection: "column", width: "100%", alignItems: "center" }}>
@@ -168,7 +188,7 @@ function StoryCard({ question, answer, username, link, qr }: CardContent & { qr:
             width: "100%",
             borderRadius: 44,
             backgroundColor: "#FFFFFF",
-            ...brutal(7, 18),
+            ...brutal(7, 18, t.shadow),
           }}
         >
           <div
@@ -217,7 +237,7 @@ function StoryCard({ question, answer, username, link, qr }: CardContent & { qr:
               padding: "40px 48px",
               whiteSpace: "pre-wrap",
               wordBreak: "break-word",
-              ...brutal(7, 14),
+              ...brutal(7, 14, t.shadow),
             }}
           >
             {a}
@@ -225,13 +245,13 @@ function StoryCard({ question, answer, username, link, qr }: CardContent & { qr:
         ) : null}
       </div>
 
-      <QrFooter qr={qr} link={link} username={username} />
+      <QrFooter qr={qr} link={link} username={username} shadow={t.shadow} />
     </div>
   );
 }
 
 /** White panel: QR code + "scan to ask me anything" + the handle, for stories. */
-function QrFooter({ qr, link, username }: { qr: string; link: string; username: string }) {
+function QrFooter({ qr, link, username, shadow }: { qr: string; link: string; username: string | null; shadow?: string }) {
   const host = displayUrl(link).split("/")[0];
   return (
     <div
@@ -243,22 +263,24 @@ function QrFooter({ qr, link, username }: { qr: string; link: string; username: 
         borderRadius: 36,
         backgroundColor: "#FFFFFF",
         padding: 24,
-        ...brutal(7, 12),
+        ...brutal(7, 12, shadow),
       }}
     >
       {/* eslint-disable-next-line @next/next/no-img-element -- Satori renders <img>, not next/image */}
       <img src={qr} width={168} height={168} alt="" />
       <div style={{ display: "flex", flexDirection: "column", maxWidth: 600 }}>
-        <div style={{ display: "flex", fontSize: 30, fontWeight: 700 }}>scan to ask me anything</div>
+        <div style={{ display: "flex", fontSize: 30, fontWeight: 700 }}>
+          {username ? "scan to ask me anything" : "get your own anonymous messages"}
+        </div>
         <div
           style={{
             display: "flex",
             marginTop: 4,
             fontFamily: DISPLAY,
-            fontSize: fitFontSize(username, [[14, 52], [20, 44]], 36),
+            fontSize: username ? fitFontSize(username, [[14, 52], [20, 44]], 36) : 52,
           }}
         >
-          @{username}
+          {username ? `@${username}` : "ASKLY"}
         </div>
         <div style={{ display: "flex", marginTop: 2, color: MUTED, fontSize: 22, fontWeight: 500 }}>{host}</div>
       </div>
@@ -363,6 +385,114 @@ function InviteCard({ displayName, username, link, qr }: ProfileCardContent & { 
       >
         no names. no judgement. just vibes.
       </div>
+    </div>
+  );
+}
+
+function PromptCard({
+  displayName,
+  username,
+  link,
+  qr,
+  prompt,
+  kicker,
+  theme,
+}: ProfileCardContent & { qr: string; prompt: string; kicker?: string | null; theme: CardTheme }) {
+  const t = CARD_THEMES[theme];
+  const p = tidy(prompt);
+  const promptSize = fitFontSize(p, [[40, 76], [70, 66], [110, 56], [160, 48]], 42);
+  return (
+    <div
+      style={{
+        width: "100%",
+        height: "100%",
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        justifyContent: "space-between",
+        backgroundColor: t.bg,
+        padding: "130px 80px 120px",
+        fontFamily: BODY,
+        color: INK,
+      }}
+    >
+      <div style={{ display: "flex", width: "100%", justifyContent: "space-between", alignItems: "center" }}>
+        <Wordmark size={52} inverted={t.onBg !== INK} />
+        {kicker ? (
+          <div
+            style={{
+              display: "flex",
+              maxWidth: 560,
+              backgroundColor: SUN,
+              border: `5px solid ${INK}`,
+              borderRadius: 18,
+              padding: "8px 20px",
+              fontSize: 28,
+              fontWeight: 700,
+              textAlign: "right",
+            }}
+          >
+            {kicker}
+          </div>
+        ) : null}
+      </div>
+
+      <div
+        style={{
+          display: "flex",
+          flexDirection: "column",
+          width: "100%",
+          borderRadius: 48,
+          backgroundColor: "#FFFFFF",
+          ...brutal(8, 20, t.shadow),
+        }}
+      >
+        <div
+          style={{
+            display: "flex",
+            backgroundColor: INK,
+            borderRadius: "40px 40px 0 0",
+            color: PAPER,
+            fontSize: 32,
+            fontWeight: 700,
+            letterSpacing: 2,
+            padding: "26px 48px",
+            textTransform: "uppercase",
+          }}
+        >
+          {`${displayName} asks`}
+        </div>
+        <div
+          style={{
+            display: "flex",
+            fontFamily: DISPLAY,
+            fontSize: promptSize,
+            lineHeight: 1.15,
+            padding: "60px 56px 40px",
+            whiteSpace: "pre-wrap",
+            wordBreak: "break-word",
+          }}
+        >
+          {p}
+        </div>
+        <div
+          style={{
+            display: "flex",
+            alignSelf: "flex-start",
+            margin: "0 56px 60px",
+            backgroundColor: SUN,
+            border: `5px solid ${INK}`,
+            borderRadius: 16,
+            padding: "6px 22px",
+            fontSize: 34,
+            fontWeight: 700,
+          }}
+        >
+          answer anonymously
+        </div>
+      </div>
+
+      <QrFooter qr={qr} link={link} username={username} shadow={t.shadow} />
     </div>
   );
 }
